@@ -47,7 +47,7 @@ function AboutPage() {
         </div>
         <div style={{ position: "relative", maxWidth: 1120, margin: "clamp(40px,6vw,64px) auto 0", border: "1px solid var(--border-color)", borderRadius: 20, padding: 8, background: "#FAFAFA" }}>
           <div style={{ position: "relative", aspectRatio: "21 / 9", minHeight: 220, borderRadius: 14, overflow: "hidden", background: "#18181B" }} aria-hidden="true">
-            <svg viewBox="0 0 840 360" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style={{ display: "block" }}>
+            <svg viewBox="0 0 840 360" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style={{ display: "block" }}>
               <g fill="none" stroke="#E4E4E7" strokeWidth="1.6" strokeLinecap="round" opacity="0.8">
                 <path d="M120 250 Q 200 110 300 200 T 470 160" />
                 <path d="M110 270 H 500 M 120 280 V 80" opacity="0.5" />

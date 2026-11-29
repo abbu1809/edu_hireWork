@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import { BrandMark } from "./Navbar";
+import { Mail, MapPin, Phone } from "lucide-react";
 import NewsletterSignup from "@/features/site/components/NewsletterSignup";
+import { usePlatformSettings } from "@/features/site/hooks/useSite";
 
 const COLUMNS = [
   {
@@ -33,13 +35,24 @@ const COLUMNS = [
 ];
 
 export default function Footer() {
+  const { data: settings } = usePlatformSettings();
+  const email = settings?.contact_email || "contact@facultykart.in";
   return (
     <footer className="site-footer">
       <NewsletterSignup />
       <div className="site-footer-grid">
         <div className="site-footer-brand">
           <BrandMark />
-          <span style={{ color: "var(--text-muted)", lineHeight: 1.5 }}>Faculty hiring for JEE, NEET and schools.</span>
+          <span style={{ color: "var(--text-muted)", lineHeight: 1.5, maxWidth: 300 }}>
+            India&apos;s faculty hiring platform. Verified IIT-JEE, NEET, Foundation and K-12 teachers, matched with coaching institutes, colleges and schools.
+          </span>
+          <a href={`mailto:${email}`} className="site-footer-contact"><Mail size={14} aria-hidden="true" />{email}</a>
+          {settings?.support_phone && (
+            <a href={`tel:${String(settings.support_phone).replace(/\s/g, "")}`} className="site-footer-contact"><Phone size={14} aria-hidden="true" />{settings.support_phone}</a>
+          )}
+          {settings?.office_address && (
+            <span className="site-footer-contact"><MapPin size={14} aria-hidden="true" />{settings.office_address}</span>
+          )}
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title} className="site-footer-col">

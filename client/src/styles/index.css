@@ -338,6 +338,9 @@ h4 { font-weight: 600; }
 .site-footer-col a { color: var(--text-muted); }
 .site-footer-col a:hover { color: var(--color-brand-green); }
 .site-footer-brand { display: flex; flex-direction: column; gap: 12px; }
+.site-footer-contact { display: inline-flex; align-items: flex-start; gap: 8px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.site-footer-contact svg { flex-shrink: 0; margin-top: 2px; color: var(--text-muted); }
+a.site-footer-contact:hover { color: var(--color-brand-green); }
 .site-footer-brand .brand-mark { gap: 8px; font-weight: 600; font-size: 15px; }
 .site-footer-brand .brand-tile { width: 22px; height: 22px; border-radius: 6px; font-size: 12px; box-shadow: none; }
 .site-footer-bottom {
@@ -534,7 +537,8 @@ h4 { font-weight: 600; }
   animation: sheetUp 0.25s var(--ease-out);
 }
 .sheet-handle { width: 36px; height: 4px; background: var(--border-color); align-self: center; border-radius: 2px; }
-.sheet .chip { height: 40px; font-size: 14px; color: var(--text-primary); }
+.sheet .chip { height: 40px; font-size: 14px; }
+.sheet .chip:not([aria-pressed="true"]) { color: var(--text-primary); }
 @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ==============================================================================
