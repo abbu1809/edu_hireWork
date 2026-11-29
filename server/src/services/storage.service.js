@@ -44,7 +44,7 @@ export const StorageService = {
     const path = `${userId}/${String(documentType || "file").toLowerCase()}_${Date.now()}_${safeName}`;
 
     unwrap(
-      await db.storage.from(bucket).upload(path, file.buffer, { contentType: file.mimetype, upsert: true }),
+      await db.storage.from(bucket).upload(path, file.buffer, { contentType: file.mimetype, upsert: true, cacheControl: "31536000" }), // path is unique per upload, so cache 1 year
       "File upload failed."
     );
 

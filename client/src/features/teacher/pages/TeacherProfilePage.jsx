@@ -18,9 +18,9 @@ const DOC_LABELS = {
   RESUME: "Resume",
   KYC: "KYC / ID Proof",
   CERTIFICATE: "Degree / Certificate",
-  EXPERIENCE_LETTER: "Experience Letter",
+  EXPERIENCE_LETTER: "Experience letter",
   PORTFOLIO: "Portfolio",
-  PHOTO: "Profile Photo",
+  PHOTO: "Profile photo",
 };
 
 const toForm = (user) => ({
@@ -81,7 +81,7 @@ export default function TeacherProfilePage() {
     const payload = { ...profileForm, experience_years: profileForm.experience_years === "" ? undefined : Number(profileForm.experience_years) };
     if (!payload.primary_subject) delete payload.primary_subject;
     updateProfile.mutate(payload, {
-      onSuccess: () => notify.success("Faculty profile updated successfully."),
+      onSuccess: () => notify.success("Faculty profile updated"),
       onError: (error) => notify.apiError(error, "Failed to update profile."),
     });
   };
@@ -127,7 +127,7 @@ export default function TeacherProfilePage() {
     });
     if (!ok) return;
     deleteDoc.mutate(doc.id, {
-      onSuccess: () => notify.info("Document removed successfully."),
+      onSuccess: () => notify.info("Document removed"),
       onError: (error) => notify.apiError(error, "Failed to delete document."),
     });
   };
@@ -138,7 +138,7 @@ export default function TeacherProfilePage() {
 
   return (
     <div>
-      <DashboardHeader title="Faculty Profile & KYC Documents" subtitle="Manage your verified educator credentials and resume documents" />
+      <DashboardHeader title="Profile & KYC" subtitle="Your teaching profile, verification documents and resume" />
 
       <ProfileCompletionCard
         role="teacher"
@@ -151,12 +151,12 @@ export default function TeacherProfilePage() {
         {/* Left: Edit Profile Form */}
         <div className="card">
           <h3 className="card-title" style={{ marginBottom: "1.25rem" }}>
-            Professional Information
+            Professional information
           </h3>
           <form onSubmit={handleProfileSave}>
             <div className="form-group">
               <label className="form-label" htmlFor="tp-name">
-                Full Name
+                Full name
               </label>
               <input id="tp-name" type="text" className="input-field" autoComplete="name" value={profileForm.name} onChange={set("name")} />
             </div>
@@ -164,7 +164,7 @@ export default function TeacherProfilePage() {
             <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <div className="form-group">
                 <label className="form-label" htmlFor="tp-phone">
-                  Mobile Number
+                  Mobile number
                 </label>
                 <input id="tp-phone" type="tel" className="input-field" autoComplete="tel" value={profileForm.phone} onChange={set("phone")} />
               </div>
@@ -178,7 +178,7 @@ export default function TeacherProfilePage() {
 
             <div className="form-group">
               <label className="form-label" htmlFor="tp-headline">
-                Professional Headline
+                Professional headline
               </label>
               <input
                 id="tp-headline"
@@ -193,7 +193,7 @@ export default function TeacherProfilePage() {
             <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <div className="form-group">
                 <label className="form-label" htmlFor="tp-subject">
-                  Primary Subject
+                  Primary subject
                 </label>
                 <select id="tp-subject" className="input-select" style={{ width: "100%" }} value={profileForm.primary_subject} onChange={set("primary_subject")}>
                   <option value="">Select subject</option>
@@ -206,7 +206,7 @@ export default function TeacherProfilePage() {
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="tp-exp">
-                  Teaching Experience (Years)
+                  Teaching experience (years)
                 </label>
                 <input
                   id="tp-exp"
@@ -223,7 +223,7 @@ export default function TeacherProfilePage() {
             <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               <div className="form-group">
                 <label className="form-label" htmlFor="tp-org">
-                  Current / Last Organization
+                  Current / last organization
                 </label>
                 <input
                   id="tp-org"
@@ -236,7 +236,7 @@ export default function TeacherProfilePage() {
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="tp-desig">
-                  Current / Last Designation
+                  Current / last designation
                 </label>
                 <input
                   id="tp-desig"
@@ -251,21 +251,21 @@ export default function TeacherProfilePage() {
 
             <div className="form-group">
               <label className="form-label" htmlFor="tp-qual">
-                Highest Qualification
+                Highest qualification
               </label>
               <input id="tp-qual" type="text" className="input-field" placeholder="e.g. M.Sc Physics, IIT Delhi" value={profileForm.qualification} onChange={set("qualification")} />
             </div>
 
             <div className="form-group">
               <label className="form-label" htmlFor="tp-ctc">
-                Expected Annual CTC
+                Expected annual CTC
               </label>
               <input id="tp-ctc" type="text" className="input-field" placeholder="e.g. ₹12 LPA - ₹18 LPA" value={profileForm.expected_ctc} onChange={set("expected_ctc")} />
             </div>
 
             <div className="form-group">
               <label className="form-label" htmlFor="tp-demo">
-                Demo Video / Whiteboard URL
+                Demo video / whiteboard URL
               </label>
               <input
                 id="tp-demo"
@@ -279,20 +279,20 @@ export default function TeacherProfilePage() {
 
             <div className="form-group">
               <label className="form-label" htmlFor="tp-bio">
-                Professional Bio
+                Professional bio
               </label>
               <textarea
                 id="tp-bio"
                 className="input-field"
                 rows={4}
-                placeholder="Teaching approach, batch results, notable achievements..."
+                placeholder="Teaching approach, batch results, achievements"
                 value={profileForm.bio}
                 onChange={set("bio")}
               />
             </div>
 
             <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: "0.5rem" }} disabled={updateProfile.isPending}>
-              {updateProfile.isPending ? "Saving..." : "Save Profile Changes"}
+              {updateProfile.isPending ? "Saving..." : "Save profile changes"}
             </button>
           </form>
         </div>
@@ -301,7 +301,7 @@ export default function TeacherProfilePage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
           <div className="card">
             <h3 className="card-title" style={{ marginBottom: "1rem" }}>
-              KYC & Verification Status
+              KYC & verification status
             </h3>
             <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1.25rem" }}>
               <div
@@ -320,8 +320,8 @@ export default function TeacherProfilePage() {
                 <ShieldCheck size={28} />
               </div>
               <div>
-                <div style={{ fontWeight: "700" }}>
-                  {verified ? "Verified Educator" : currentUser?.verification_status === "Rejected" ? "Verification Rejected" : "Verification Pending"}
+                <div style={{ fontWeight: 600 }}>
+                  {verified ? "Verified educator" : currentUser?.verification_status === "Rejected" ? "Verification rejected" : "Verification pending"}
                 </div>
                 <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                   {verified
@@ -331,9 +331,9 @@ export default function TeacherProfilePage() {
               </div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <UploadButton label="Upload ID Proof" accept=".pdf,.jpg,.jpeg,.png,.webp" documentType="KYC" uploadingType={uploadingType} onUpload={handleUpload} />
+              <UploadButton label="Upload ID proof" accept=".pdf,.jpg,.jpeg,.png,.webp" documentType="KYC" uploadingType={uploadingType} onUpload={handleUpload} />
               <UploadButton
-                label="Upload Certificate"
+                label="Upload certificate"
                 accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
                 documentType="CERTIFICATE"
                 uploadingType={uploadingType}
@@ -344,7 +344,7 @@ export default function TeacherProfilePage() {
 
           <div className="card">
             <h3 className="card-title" style={{ marginBottom: "1rem" }}>
-              Profile Photo
+              Profile photo
             </h3>
             <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
               <div
@@ -359,7 +359,7 @@ export default function TeacherProfilePage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: "1.4rem",
                 }}
               >
@@ -371,21 +371,21 @@ export default function TeacherProfilePage() {
               </div>
               <div style={{ flex: 1 }}>
                 <UploadButton
-                  label={currentUser?.profile_photo_url ? "Change Photo" : "Upload Photo"}
+                  label={currentUser?.profile_photo_url ? "Change photo" : "Upload photo"}
                   accept=".jpg,.jpeg,.png,.webp"
                   documentType="PHOTO"
                   uploadingType={uploadingType}
                   onUpload={handleUpload}
                   icon={Camera}
                 />
-                <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.35rem" }}>JPG, PNG or WEBP up to 5MB</div>
+                <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>JPG, PNG or WEBP up to 5MB</div>
               </div>
             </div>
           </div>
 
           <div className="card">
             <h3 className="card-title" style={{ marginBottom: "1rem" }}>
-              Resume Document (PDF)
+              Resume (PDF)
             </h3>
             <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1.25rem" }}>
               Upload your latest CV with past batch results and coaching affiliations.
@@ -401,7 +401,7 @@ export default function TeacherProfilePage() {
               </button>
             )}
             <UploadButton
-              label={currentUser?.resume_url ? "Upload New Resume" : "Upload Resume"}
+              label={currentUser?.resume_url ? "Upload new resume" : "Upload resume"}
               accept=".pdf,.doc,.docx"
               documentType="RESUME"
               uploadingType={uploadingType}
@@ -411,17 +411,17 @@ export default function TeacherProfilePage() {
 
           <div className="card">
             <h3 className="card-title" style={{ marginBottom: "1rem" }}>
-              My Documents
+              My documents
             </h3>
-            <QueryState query={documentsQuery} loadingLabel="Loading documents...">
+            <QueryState query={documentsQuery} loadingLabel="Loading documents..." skeleton="list">
               {documents.length === 0 ? (
                 <p style={{ fontSize: "0.88rem", color: "var(--text-secondary)" }}>No documents uploaded yet.</p>
               ) : (
-                <ul style={{ display: "flex", flexDirection: "column", gap: "0.75rem", listStyle: "none", padding: 0 }}>
+                <ul className="scroll-box" style={{ display: "flex", flexDirection: "column", gap: "0.75rem", listStyle: "none", padding: 0, "--scroll-h": "360px" }}>
                   {documents.map((doc) => (
                     <li
                       key={doc.id}
-                      style={{ display: "flex", alignItems: "center", gap: "0.75rem", background: "var(--color-canvas-warm)", padding: "0.65rem 0.85rem", borderRadius: "8px" }}
+                      style={{ display: "flex", alignItems: "center", gap: "0.75rem", background: "var(--color-canvas-warm)", padding: "0.75rem 0.75rem", borderRadius: "8px" }}
                     >
                       <FileText size={18} color="var(--color-brand-accent)" style={{ flexShrink: 0 }} />
                       <div style={{ flex: 1, minWidth: 0 }}>

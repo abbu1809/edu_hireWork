@@ -1,18 +1,22 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { Briefcase, Building, MapPin, Calendar, GraduationCap, Flame } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check } from "lucide-react";
 import { useVacancy } from "../hooks/useVacancies";
 import ApplyButton from "../components/ApplyButton";
-import EmptyState from "@/shared/components/EmptyState";
 import LoadingState from "@/shared/components/LoadingState";
+import SubjectAvatar from "@/shared/components/ui/SubjectAvatar";
+import { useSavedJobs } from "@/shared/hooks/useLocalSet";
 import { useSeo } from "@/shared/seo/useSeo";
 import { breadcrumbSchema, jobPostingSchema } from "@/shared/seo/schema";
-import Breadcrumbs from "@/shared/components/Breadcrumbs";
-import { formatDate } from "@/shared/utils/format";
+import { timeAgo, vacancyTrack } from "@/shared/utils/subject";
 
 export default function VacancyDetailPage() {
   const { id } = useParams();
   const { data: vacancy, isLoading, isError } = useVacancy(id);
+  const [done, setDone] = useState(false);
+  const saved = useSavedJobs();
   const crumbs = [{ name: "Home", path: "/" }, { name: "Careers", path: "/careers" }, { name: vacancy?.title || "Vacancy" }];
+
   useSeo({
     title: vacancy ? `${vacancy.title} — ${vacancy.institute_name}, ${vacancy.city}` : "Vacancy",
     description: vacancy
@@ -23,99 +27,120 @@ export default function VacancyDetailPage() {
     jsonLd: vacancy ? [jobPostingSchema(vacancy), breadcrumbSchema(crumbs)] : null,
   });
 
-  if (isLoading) return <LoadingState label="Opening vacancy..." />;
+  if (isLoading) return <LoadingState label="Opening vacancy" />;
 
   if (isError || !vacancy) {
     return (
-      <div style={{ maxWidth: "600px", margin: "5rem auto", padding: "0 1.5rem" }}>
-        <EmptyState
-          icon={Briefcase}
-          title="Vacancy Not Found"
-          action={
-            <Link to="/careers" className="btn btn-primary">
-              Browse All Vacancies
-            </Link>
-          }
-        >
-          This vacancy is no longer available. It may have been filled or closed by the institute.
-        </EmptyState>
+      <div className="fk-container" style={{ maxWidth: 640, padding: "80px 20px" }}>
+        <div className="empty-state-card">
+          <h3>Vacancy not found</h3>
+          <p>This vacancy is no longer available. It may have been filled or closed by the institute.</p>
+          <Link to="/careers" className="btn btn-outline btn-sm">Browse all vacancies</Link>
+        </div>
       </div>
     );
   }
 
-  const details = [
+  const track = vacancyTrack(vacancy);
+  const classes = Array.isArray(vacancy.classes) ? vacancy.classes.join(", ") : vacancy.classes;
+  const facts = [
     ["Subject", vacancy.subject],
-    ["Classes / Exams", Array.isArray(vacancy.classes) ? vacancy.classes.join(", ") : vacancy.classes],
-    ["Board", vacancy.board],
-    ["Salary Package", vacancy.salary_range],
-    ["Min Experience", vacancy.min_experience],
-    ["Employment Type", vacancy.type],
+    ["Track", track],
+    ["Experience", vacancy.min_experience],
     ["Location", vacancy.location || vacancy.city],
-  ].filter(([, value]) => value);
+    ["Type", vacancy.type],
+    ["Classes", classes],
+    ["Board", vacancy.board],
+  ].filter(([, v]) => v);
+  const isSaved = saved.has(vacancy.id);
+  const posted = timeAgo(vacancy.created_at);
 
   return (
-    <article className="page-container" style={{ maxWidth: "1040px" }}>
-      <Breadcrumbs items={crumbs} />
+    <div>
+      <section className="fk-container" style={{ paddingTop: 32 }}>
+        <nav aria-label="Breadcrumb" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, color: "var(--text-muted)", flexWrap: "wrap" }}>
+          <Link to="/careers" style={{ color: "var(--text-muted)" }}>Vacancies</Link>
+          <span>/</span>
+          <Link to={`/careers?subject=${encodeURIComponent(vacancy.subject)}`} style={{ color: "var(--text-muted)" }}>{vacancy.subject}</Link>
+          <span>/</span>
+          <span style={{ color: "var(--text-primary)" }}>{vacancy.city}</span>
+        </nav>
+      </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="card" style={{ padding: "2rem" }}>
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
-            <span className="badge badge-role">{vacancy.subject}</span>
-            {vacancy.urgency === "Urgent" && <span className="badge badge-rejected"><Flame size={13} aria-hidden="true" /> Urgent</span>}
-            {vacancy.urgency === "High" && <span className="badge badge-gold">High Priority</span>}
-          </div>
-          <h1 className="serif-headline" style={{ fontSize: "2rem", color: "var(--color-brand-house)", lineHeight: 1.25, marginBottom: "1rem" }}>
-            {vacancy.title}
-          </h1>
-          <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-              <Building size={16} /> {vacancy.institute_name}
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-              <MapPin size={16} /> {vacancy.city}
-            </span>
-            {vacancy.created_at && (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                <Calendar size={16} /> Posted {formatDate(vacancy.created_at)}
+      <section className="fk-container" style={{ paddingTop: 24, paddingBottom: 96, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 32, alignItems: "start" }}>
+        <article className="wide" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 28 }}>
+          <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+            <SubjectAvatar subject={vacancy.subject} size={56} radius={14} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+              <span style={{ fontSize: 14, color: "var(--text-muted)" }}>
+                {vacancy.institute_name}{posted && ` · Posted ${posted.toLowerCase()}`}
               </span>
-            )}
-          </div>
-
-          <h2 style={{ fontSize: "1.15rem", fontWeight: 700, marginBottom: "0.75rem" }}>About this role</h2>
-          {vacancy.description ? (
-            <div style={{ whiteSpace: "pre-line", lineHeight: 1.75, color: "var(--text-primary)" }}>{vacancy.description}</div>
-          ) : (
-            <p style={{ color: "var(--text-secondary)" }}>The institute has not added a detailed description yet. Apply to start the conversation.</p>
-          )}
-        </div>
-
-        <aside style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>Vacancy Details</h3>
-            <dl style={{ display: "flex", flexDirection: "column", gap: "0.75rem", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
-              {details.map(([label, value]) => (
-                <div key={label}>
-                  <dt style={{ color: "var(--text-secondary)", fontSize: "0.78rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>{label}</dt>
-                  <dd style={{ fontWeight: 600, margin: 0 }}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <ApplyButton vacancy={vacancy} />
-          </div>
-
-          <div className="card-gold-wash">
-            <div style={{ display: "flex", gap: "0.75rem", alignItems: "flex-start" }}>
-              <GraduationCap size={22} color="var(--color-brand-green)" style={{ flexShrink: 0 }} />
-              <p style={{ fontSize: "0.88rem", color: "var(--text-secondary)" }}>
-                Complete profiles with a resume and demo video get shortlisted up to 4x faster.{" "}
-                <Link to="/teacher/profile" style={{ color: "var(--color-brand-accent)", fontWeight: 600 }}>
-                  Update profile
-                </Link>
-              </p>
+              <h1 style={{ textWrap: "balance" }}>{vacancy.title}</h1>
+              {(vacancy.urgency === "Urgent" || vacancy.urgency === "High") && (
+                <span style={{ marginTop: 4 }}>
+                  <span className={`tag ${vacancy.urgency === "Urgent" ? "tag-red" : "tag-amber"}`}>{vacancy.urgency === "Urgent" ? "Urgent, immediate joining" : "High priority"}</span>
+                </span>
+              )}
             </div>
           </div>
+
+          <div className="facts-strip">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <span className="k">{k}</span>
+                <span className="v">{v}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <h2 style={{ fontSize: 17, letterSpacing: "-0.015em" }}>The role</h2>
+            {vacancy.description ? (
+              <div className="check-list">
+                {vacancy.description.split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line, i) => (
+                  <div key={i}>
+                    <span className="check-bullet"><Check size={11} strokeWidth={2.5} /></span>
+                    <span style={{ textWrap: "pretty" }}>{line.replace(/^[-•*]\s*/, "")}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ color: "var(--text-muted)", fontSize: 15 }}>The institute has not added a description yet. Apply to start the conversation.</p>
+            )}
+          </div>
+        </article>
+
+        <aside className="float-card sticky-aside">
+          {done ? (
+            <div style={{ padding: "24px 20px", display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
+              <span className="done-circle"><Check size={16} /></span>
+              <span style={{ fontSize: 17, fontWeight: 600 }}>Application sent</span>
+              <span style={{ fontSize: 14, lineHeight: 1.55, color: "var(--text-muted)" }}>
+                You'll get a notification when the institute reviews it or invites you to a demo round.
+              </span>
+              <Link to="/teacher/applications" className="btn btn-black" style={{ alignSelf: "stretch", minHeight: 44, borderRadius: 11, marginTop: 4 }}>Track application</Link>
+            </div>
+          ) : (
+            <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+                <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Salary</span>
+                <span className="mono" style={{ fontSize: 15, fontWeight: 500, textAlign: "right" }}>{vacancy.salary_range || "Negotiable"}</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 12, borderRadius: 10, background: "#FAFAFA", border: "1px solid #F4F4F5" }}>
+                {["Profile review", "Whiteboard demo lecture", "Final discussion & offer"].map((t, i) => (
+                  <span key={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-tertiary)" }}>
+                    <span className="mono" style={{ fontSize: 11, color: "var(--text-faint)" }}>0{i + 1}</span>{t}
+                  </span>
+                ))}
+              </div>
+              <ApplyButton vacancy={vacancy} onApplied={() => setDone(true)} className="btn-lg" />
+              <button type="button" className="btn btn-outline" style={{ minHeight: 44, borderRadius: 11, fontSize: 14.5 }} aria-pressed={isSaved} onClick={() => saved.toggle(vacancy.id)}>
+                {isSaved ? <><BookmarkCheck size={16} /> Saved</> : <><Bookmark size={16} /> Save for later</>}
+              </button>
+            </div>
+          )}
         </aside>
-      </div>
-    </article>
+      </section>
+    </div>
   );
 }

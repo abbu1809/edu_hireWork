@@ -18,6 +18,7 @@ const ContentHubPage = lazyWithPreload(() => import("@/features/content/pages/Co
 const BlogPostDetailPage = lazyWithPreload(() => import("@/features/content/pages/BlogPostDetailPage"));
 const StaticPolicyPages = lazyWithPreload(() => import("@/features/site/pages/StaticPolicyPages"));
 const UnsubscribePage = lazyWithPreload(() => import("@/features/site/pages/UnsubscribePage"));
+const OnboardingPage = lazyWithPreload(() => import("@/features/onboarding/pages/OnboardingPage"));
 
 // Teacher portal
 const TeacherLayout = lazyWithPreload(() => import("@/features/teacher/pages/TeacherLayout"));
@@ -152,6 +153,15 @@ export default function AppRoutes() {
             <Route path="settings" element={<TeacherSettingsPage />} />
             <Route path="*" element={<Navigate to="/teacher" replace />} />
           </Route>
+
+          <Route
+            path="onboarding"
+            element={
+              <ProtectedRoute allowedRoles={["teacher", "institute"]}>
+                <OnboardingPage />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Institute portal */}
           <Route

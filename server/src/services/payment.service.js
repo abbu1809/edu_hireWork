@@ -83,7 +83,7 @@ const fulfil = async (payment) => {
 
     await NotificationService.notify({
       userId: payment.payer_id,
-      title: "🎉 Profile Activated!",
+      title: "Profile activated",
       message: `Your one-time faculty registration fee of ₹${payment.amount} has been received. You can now apply for all verified vacancies!`,
       type: "PAYMENT",
       link: "/teacher/jobs",
@@ -226,13 +226,13 @@ export const PaymentService = {
       .createHmac("sha256", config.razorpay.keySecret)
       .update(`${orderId}|${paymentId}`)
       .digest("hex");
-    if (!safeEqual(expected, signature)) {
-      await PaymentModel.markFailed(serviceDb, orderId);
-      throw ApiError.badRequest("Payment verification failed. If money was deducted, contact support.");
-    }
-
+    // Ownership first, so nobody can mark someone else's order as failed with a bad signature.
     const existing = await PaymentModel.findByOrderId(serviceDb, orderId);
     if (!existing || existing.payer_id !== payerId) throw ApiError.notFound("Payment order not found.");
+    if (!safeEqual(expected, signature)) {
+      if (existing.status !== "CAPTURED") await PaymentModel.markFailed(serviceDb, orderId);
+      throw ApiError.badRequest("Payment verification failed. If money was deducted, contact support.");
+    }
 
     let method = "Razorpay";
     try {

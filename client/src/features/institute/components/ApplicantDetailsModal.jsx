@@ -26,18 +26,18 @@ export default function ApplicantDetailsModal({
   const canReject = canTransitionApplicationStatus(currentStatus, "REJECTED");
 
   return (
-    <Modal title="Candidate Application & Resume Review" onClose={onClose} maxWidth="750px">
+    <Modal title="Applicant" onClose={onClose} maxWidth="750px">
       <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", maxHeight: "80vh", overflowY: "auto", paddingRight: "0.25rem" }}>
         {/* Header Section */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem", borderBottom: "1px solid var(--border-color)", paddingBottom: "1rem" }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: "700", margin: 0 }}>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 600, margin: 0 }}>
                 {application.teacher_name || teacher.name}
               </h2>
               {teacher.verified && (
                 <span className="badge badge-verified" style={{ fontSize: "0.75rem" }}>
-                  Verified Faculty
+                  Verified faculty
                 </span>
               )}
             </div>
@@ -48,25 +48,25 @@ export default function ApplicantDetailsModal({
             )}
             <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", fontSize: "0.85rem", color: "var(--text-secondary)", marginTop: "0.5rem" }}>
               {teacher.email && (
-                <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                   <Mail size={14} /> {teacher.email}
                 </span>
               )}
               {teacher.phone && (
-                <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                   <Phone size={14} /> {teacher.phone}
                 </span>
               )}
               {(teacher.city || application.city) && (
-                <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                   <MapPin size={14} /> {teacher.city || application.city}
                 </span>
               )}
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.4rem" }}>
-            <span className={`badge ${isRejected ? "badge-rejected" : application.status === "SELECTED" ? "badge-verified" : "badge-role"}`} style={{ fontSize: "0.85rem", padding: "0.35rem 0.75rem" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.5rem" }}>
+            <span className={`badge ${isRejected ? "badge-rejected" : application.status === "SELECTED" ? "badge-verified" : "badge-role"}`} style={{ fontSize: "0.85rem", padding: "0.25rem 0.75rem" }}>
               {statusOption?.label || application.status || "Applied"}
             </span>
             <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
@@ -76,13 +76,13 @@ export default function ApplicantDetailsModal({
         </div>
 
         {/* Applied Position Info */}
-        <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem 1rem", borderRadius: "8px", border: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+        <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem 1rem", borderRadius: "8px", border: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
           <div>
-            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Applied Position</div>
-            <div style={{ fontWeight: "700", fontSize: "0.95rem" }}>{application.vacancy_title}</div>
+            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Applied position</div>
+            <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>{application.vacancy_title}</div>
           </div>
           {application.interview_date && (
-            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--color-brand-accent)", fontWeight: "600", fontSize: "0.85rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-brand-accent)", fontWeight: "600", fontSize: "0.85rem" }}>
               <Calendar size={15} /> Demo Scheduled: {formatDate(application.interview_date)} {application.interview_time || ""}
             </div>
           )}
@@ -90,19 +90,19 @@ export default function ApplicantDetailsModal({
 
         {/* Key Metrics */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.75rem" }}>
-          <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Primary Subject</div>
-            <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>{teacher.primary_subject || (teacher.subjects?.[0]) || "—"}</div>
+          <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Primary subject</div>
+            <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>{teacher.primary_subject || (teacher.subjects?.[0]) || "—"}</div>
           </div>
-          <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Teaching Experience</div>
-            <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>
+          <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Teaching experience</div>
+            <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>
               {teacher.experience_years != null ? `${teacher.experience_years} Years` : "—"}
             </div>
           </div>
-          <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Highest Qualification</div>
-            <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>
+          <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Highest qualification</div>
+            <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>
               {Array.isArray(teacher.qualification) ? teacher.qualification.join(", ") : teacher.qualification || "—"}
             </div>
           </div>
@@ -111,18 +111,18 @@ export default function ApplicantDetailsModal({
         {/* Bio / Summary */}
         {teacher.bio && (
           <div>
-            <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "0.4rem" }}>Candidate Bio / Statement</h4>
+            <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "0.5rem" }}>Candidate bio / statement</h4>
             <p style={{ fontSize: "0.9rem", lineHeight: "1.5", margin: 0, whiteSpace: "pre-wrap" }}>{teacher.bio}</p>
           </div>
         )}
 
         {/* Demo Video Link if available */}
         {(teacher.demo_video_url || teacher.demo_lecture_url) && (
-          <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem 1rem", borderRadius: "8px", border: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem 1rem", borderRadius: "8px", border: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Video size={18} color="var(--primary-color)" />
               <div>
-                <div style={{ fontWeight: "600", fontSize: "0.9rem" }}>Recorded Demo Lecture</div>
+                <div style={{ fontWeight: "600", fontSize: "0.9rem" }}>Recorded demo lecture</div>
                 <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Watch candidate teaching trial</div>
               </div>
             </div>
@@ -131,21 +131,21 @@ export default function ApplicantDetailsModal({
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-outline btn-sm"
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
             >
-              <ExternalLink size={14} /> Watch Demo
+              <ExternalLink size={14} /> Watch demo
             </a>
           </div>
         )}
 
         {/* Resume Review Section */}
         <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: "1rem" }}>
-          <h4 style={{ fontSize: "0.95rem", fontWeight: "700", display: "flex", alignItems: "center", gap: "0.4rem", margin: "0 0 0.75rem" }}>
-            <FileText size={18} color="var(--primary-color)" /> Candidate Resume / CV
+          <h4 style={{ fontSize: "0.95rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem", margin: "0 0 0.75rem" }}>
+            <FileText size={18} color="var(--primary-color)" /> Candidate resume / CV
           </h4>
 
           {application.resume_url ? (
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem 1.25rem", background: "var(--surface-sunken, #f8fafc)", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem 1.25rem", background: "var(--surface-sunken, var(--color-surface-cool))", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                 <FileText size={28} color="var(--primary-color)" />
                 <div>
@@ -162,13 +162,13 @@ export default function ApplicantDetailsModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary btn-sm"
-                style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.5rem 1rem" }}
+                style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.5rem 1rem" }}
               >
-                <ExternalLink size={14} /> View / Download Resume
+                <ExternalLink size={14} /> View / download resume
               </a>
             </div>
           ) : (
-            <div style={{ padding: "1.25rem", textAlign: "center", background: "var(--surface-sunken, #f8fafc)", borderRadius: "8px", color: "var(--text-secondary)", fontSize: "0.85rem" }}>
+            <div style={{ padding: "1.25rem", textAlign: "center", background: "var(--surface-sunken, var(--color-surface-cool))", borderRadius: "8px", color: "var(--text-secondary)", fontSize: "0.85rem" }}>
               No uploaded resume document attached. Candidate applied using on-platform profile.
             </div>
           )}
@@ -190,9 +190,9 @@ export default function ApplicantDetailsModal({
                   className="btn btn-danger-outline btn-sm"
                   disabled={isUpdating}
                   onClick={() => onUpdateStatus(application, "REJECTED")}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                 >
-                  <XCircle size={14} /> Reject Candidate
+                  <XCircle size={14} /> Reject candidate
                 </button>
               )}
             </div>
@@ -203,7 +203,7 @@ export default function ApplicantDetailsModal({
                   className="btn btn-outline btn-sm"
                   disabled={isUpdating}
                   onClick={() => onUpdateStatus(application, "SHORTLISTED")}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                 >
                   <Star size={14} /> Shortlist
                 </button>
@@ -217,9 +217,9 @@ export default function ApplicantDetailsModal({
                     onScheduleDemo(application);
                     onClose();
                   }}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                 >
-                  <Video size={14} /> Schedule Demo
+                  <Video size={14} /> Schedule demo
                 </button>
               )}
 
@@ -228,9 +228,9 @@ export default function ApplicantDetailsModal({
                   className="btn btn-primary btn-sm"
                   disabled={isUpdating}
                   onClick={() => onUpdateStatus(application, "SELECTED")}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                 >
-                  <CheckCircle2 size={14} /> Select / Hire
+                  <CheckCircle2 size={14} /> Select / hire
                 </button>
               )}
             </div>

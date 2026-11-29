@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => {
       // In development the browser calls /api on the Vite server, which forwards to Express.
       proxy: {
         "/api": { target: apiTarget, changeOrigin: true },
+        "/sitemap.xml": { target: apiTarget, changeOrigin: true, rewrite: () => "/api/sitemap.xml" },
       },
     },
     build: {

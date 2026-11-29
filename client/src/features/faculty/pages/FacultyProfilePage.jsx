@@ -1,23 +1,41 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { GraduationCap, Lock, MapPin, Briefcase, Star, Check } from "lucide-react";
+import { Check, PlayCircle } from "lucide-react";
 import { useFacultyProfile } from "../hooks/useFaculty";
-import { TeacherAvatar } from "../components/TeacherCard";
 import UnlockAction from "../components/UnlockAction";
-import EmptyState from "@/shared/components/EmptyState";
+import { ShortlistButton } from "../components/TeacherCard";
 import LoadingState from "@/shared/components/LoadingState";
 import { useSeo } from "@/shared/seo/useSeo";
 import { breadcrumbSchema, teacherProfileSchema } from "@/shared/seo/schema";
-import Breadcrumbs from "@/shared/components/Breadcrumbs";
 import { isVerifiedProfile } from "@/shared/utils/format";
+import { initialsOf, teacherStatus, teacherTrack } from "@/shared/utils/subject";
 
 const list = (value) => (Array.isArray(value) ? value.filter(Boolean).join(", ") : value);
+
+/** Experience rows from work_history, falling back to current + previous organisations. */
+const historyOf = (t) => {
+  const rows = (Array.isArray(t.work_history) ? t.work_history : [])
+    .map((h) => ({
+      role: h.designation || h.role || h.title || h.position,
+      org: h.organization || h.organisation || h.company || h.institute,
+      years: [h.from || h.start || h.start_year, h.current ? "now" : h.to || h.end || h.end_year].filter(Boolean).join(" – ") || h.duration,
+      current: Boolean(h.current || h.is_current),
+    }))
+    .filter((h) => h.role || h.org);
+  if (rows.length) return rows;
+  const fallback = [];
+  if (t.current_designation || t.current_organization) fallback.push({ role: t.current_designation || `${t.primary_subject || ""} faculty`.trim(), org: t.current_organization, years: "Current", current: true });
+  (t.previous_organizations || []).filter(Boolean).forEach((org) => fallback.push({ role: "Faculty", org }));
+  return fallback;
+};
 
 export default function FacultyProfilePage() {
   const { id } = useParams();
   const { data: teacher, isLoading, isError } = useFacultyProfile(id);
-  const crumbs = [{ name: "Home", path: "/" }, { name: "Faculty Directory", path: "/faculty" }, { name: teacher?.name || "Faculty Profile" }];
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const crumbs = [{ name: "Home", path: "/" }, { name: "Faculty directory", path: "/faculty" }, { name: teacher?.name || "Faculty profile" }];
   useSeo({
-    title: teacher ? `${teacher.name}${teacher.primary_subject ? ` — ${teacher.primary_subject} Faculty` : ""}${teacher.city ? `, ${teacher.city}` : ""}` : "Faculty Profile",
+    title: teacher ? `${teacher.name}${teacher.primary_subject ? ` — ${teacher.primary_subject} Faculty` : ""}${teacher.city ? `, ${teacher.city}` : ""}` : "Faculty profile",
     description: teacher
       ? teacher.headline || teacher.bio || `${teacher.name} is a ${teacher.primary_subject || "subject"} educator${teacher.experience_years ? ` with ${teacher.experience_years}+ years of experience` : ""} on FacultyKart.`
       : undefined,
@@ -28,120 +46,127 @@ export default function FacultyProfilePage() {
     jsonLd: teacher ? [teacherProfileSchema(teacher), breadcrumbSchema(crumbs)] : null,
   });
 
-  if (isLoading) return <LoadingState label="Opening profile..." />;
+  if (isLoading) return <LoadingState label="Opening profile" />;
 
   if (isError || !teacher) {
     return (
-      <div style={{ maxWidth: "600px", margin: "5rem auto", padding: "0 1.5rem" }}>
-        <EmptyState
-          icon={GraduationCap}
-          title="Profile Not Available"
-          action={
-            <Link to="/faculty" className="btn btn-primary">
-              Browse Faculty Directory
-            </Link>
-          }
-        >
-          This faculty profile is private or no longer active.
-        </EmptyState>
+      <div className="fk-container" style={{ maxWidth: 640, padding: "80px 20px" }}>
+        <div className="empty-state-card">
+          <h3>Profile not available</h3>
+          <p>This faculty profile is private or no longer active.</p>
+          <Link to="/faculty" className="btn btn-outline btn-sm">Browse faculty directory</Link>
+        </div>
       </div>
     );
   }
 
+  const subject = teacher.primary_subject || teacher.subjects?.[0];
+  const track = teacherTrack(teacher);
+  const city = teacher.city || teacher.preferred_location;
+  const [status] = teacherStatus(teacher);
+  const history = historyOf(teacher);
   const facts = [
-    ["Primary Subject", teacher.primary_subject],
-    ["Subjects", list(teacher.subjects)],
-    ["Qualification", teacher.qualification],
     ["Experience", teacher.experience_years != null ? `${teacher.experience_years} years` : teacher.experience_range],
-    ["Current Organization", teacher.current_organization],
-    ["Exam Categories", list(teacher.exam_categories)],
-    ["Classes Taught", list(teacher.classes_taught)],
-    ["Teaching Mode", teacher.teaching_mode || list(teacher.work_modes)],
-    ["Preferred Location", teacher.preferred_location || teacher.city],
-    ["Expected CTC", teacher.expected_ctc],
+    ["Based in", city],
+    ["Education", teacher.qualification],
+    ["Track", track],
+    ["Subjects", list(teacher.subjects)],
+    ["Classes", list(teacher.classes_taught)],
+    ["Mode", teacher.teaching_mode || list(teacher.work_modes)],
     ["Languages", list(teacher.languages)],
     ["Availability", teacher.availability],
-  ].filter(([, value]) => value);
+    ["Expected CTC", teacher.expected_ctc],
+  ].filter(([, v]) => v);
 
   return (
-    <article className="page-container" style={{ maxWidth: "1040px" }}>
-      <Breadcrumbs items={crumbs} />
+    <div>
+      <section className="fk-container" style={{ paddingTop: 32 }}>
+        <nav aria-label="Breadcrumb" style={{ display: "flex", gap: 6, fontSize: 13, color: "var(--text-muted)" }}>
+          <Link to="/faculty" style={{ color: "var(--text-muted)" }}>Faculty</Link>
+          {subject && <><span>/</span><span style={{ color: "var(--text-primary)" }}>{subject}</span></>}
+        </nav>
+      </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="card" style={{ padding: "2rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "1.25rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
-            <TeacherAvatar teacher={teacher} size={76} />
-            <div>
-              <h1 className="serif-headline" style={{ fontSize: "1.85rem", color: "var(--color-brand-house)" }}>
-                {teacher.name}
-              </h1>
-              {teacher.headline && <p style={{ color: "var(--text-secondary)" }}>{teacher.headline}</p>}
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
-                {teacher.primary_subject && <span className="badge badge-role">{teacher.primary_subject}</span>}
-                {isVerifiedProfile(teacher) && <span className="badge badge-verified"><Check size={13} aria-hidden="true" /> Verified</span>}
-                {teacher.premium_badge && <span className="badge badge-gold"><Star size={13} aria-hidden="true" /> Premium</span>}
+      <section className="fk-container" style={{ paddingTop: 20 }}>
+        <div className="profile-cover">
+          <div className="dark-panel banner" />
+          <div className="info" style={{ justifyContent: "space-between" }}>
+            <div style={{ display: "flex", gap: 18, alignItems: "flex-end", flexWrap: "wrap" }}>
+              <div className="profile-portrait">
+                {teacher.profile_photo_url && !photoFailed ? (
+                  <img src={teacher.profile_photo_url} alt={teacher.name} onError={() => setPhotoFailed(true)} />
+                ) : (
+                  initialsOf(teacher.name)
+                )}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 4 }}>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {isVerifiedProfile(teacher) && <span className="badge badge-verified"><Check size={12} aria-hidden="true" /> KYC verified</span>}
+                  {status === "Open to offers" && <span className="badge badge-pending">Open to offers</span>}
+                </div>
+                <h1 style={{ fontSize: "clamp(26px,3.4vw,34px)" }}>{teacher.name}</h1>
+                <span style={{ fontSize: 14.5, color: "var(--text-muted)" }}>
+                  {[subject && `${subject} faculty`, track, city].filter(Boolean).join(" · ")}
+                </span>
               </div>
             </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <UnlockAction teacher={teacher} compact />
+              <ShortlistButton teacher={teacher} size="md" />
+            </div>
           </div>
+        </div>
+      </section>
 
-          <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap", color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
-            {(teacher.city || teacher.preferred_location) && (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                <MapPin size={16} /> {teacher.city || teacher.preferred_location}
-              </span>
-            )}
-            {teacher.experience_years != null && (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                <Briefcase size={16} /> {teacher.experience_years}+ years
-              </span>
-            )}
-            {Number(teacher.rating) > 0 && (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                <Star size={16} color="var(--color-gold)" /> {Number(teacher.rating).toFixed(1)} ({teacher.ratings_count || 0})
-              </span>
-            )}
-          </div>
-
-          {teacher.bio && (
-            <>
-              <h2 style={{ fontSize: "1.15rem", fontWeight: 700, marginBottom: "0.75rem" }}>About</h2>
-              <p style={{ whiteSpace: "pre-line", lineHeight: 1.75, marginBottom: "1.5rem" }}>{teacher.bio}</p>
-            </>
+      <section className="fk-container" style={{ paddingTop: 20, paddingBottom: 96, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 16, alignItems: "start" }}>
+        <div className="wide" style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+          {teacher.demo_video_url && (
+            <div className="card" style={{ borderRadius: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>Demo lecture</span>
+              <a href={/^https?:\/\//i.test(teacher.demo_video_url || "") ? teacher.demo_video_url : undefined} target="_blank" rel="noopener noreferrer" style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 12, overflow: "hidden", background: "#18181B", display: "grid", placeItems: "center", color: "#fff" }}>
+                <PlayCircle size={44} strokeWidth={1.25} aria-hidden="true" />
+                <span className="sr-only">Watch demo lecture</span>
+              </a>
+              <span style={{ fontSize: 13.5, color: "var(--text-muted)" }}>Recorded whiteboard session</span>
+            </div>
           )}
 
-          {facts.length > 0 && (
-            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2" style={{ fontSize: "0.92rem" }}>
-              {facts.map(([label, value]) => (
-                <div key={label} style={{ background: "var(--color-canvas-warm)", borderRadius: "8px", padding: "0.75rem 1rem" }}>
-                  <dt style={{ color: "var(--text-secondary)", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>{label}</dt>
-                  <dd style={{ fontWeight: 600, margin: 0 }}>{value}</dd>
-                </div>
-              ))}
-            </dl>
+          {(teacher.headline || teacher.bio) && (
+            <div className="card" style={{ borderRadius: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>About</span>
+              {teacher.headline && <p style={{ fontSize: 15, fontWeight: 500 }}>{teacher.headline}</p>}
+              {teacher.bio && <p style={{ whiteSpace: "pre-line", lineHeight: 1.7, color: "var(--text-tertiary)", fontSize: 14.5 }}>{teacher.bio}</p>}
+            </div>
           )}
+
+          <div className="card" style={{ borderRadius: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>Experience</span>
+            {history.length ? (
+              <div className="timeline">
+                {history.map((h, i) => (
+                  <div key={i} data-current={h.current || i === 0}>
+                    <span style={{ fontSize: 14.5, fontWeight: 500 }}>{h.role}</span>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{[h.org, h.years].filter(Boolean).join(" · ")}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <span style={{ fontSize: 14, color: "var(--text-muted)" }}>No work history added yet.</span>
+            )}
+          </div>
         </div>
 
-        <aside>
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>Contact & Resume</h3>
-            <div
-              style={{
-                background: "var(--color-canvas-ceramic)",
-                padding: "0.75rem",
-                borderRadius: "8px",
-                fontSize: "0.85rem",
-                color: "var(--text-secondary)",
-                marginBottom: "1.25rem",
-                display: "flex",
-                gap: "0.5rem",
-              }}
-            >
-              <Lock size={16} style={{ flexShrink: 0 }} /> Direct contact is masked to protect educators from spam. Institutes can unlock phone, email and resume.
-            </div>
-            <UnlockAction teacher={teacher} />
-          </div>
+        <aside className="sticky-aside" style={{ border: "1px solid var(--border-color)", borderRadius: 16, background: "#FAFAFA", padding: "6px 14px" }}>
+          <dl className="kv-list">
+            {facts.map(([k, v]) => (
+              <div key={k} style={{ fontSize: 13.5 }}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
         </aside>
-      </div>
-    </article>
+      </section>
+    </div>
   );
 }

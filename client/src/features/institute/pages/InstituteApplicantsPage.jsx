@@ -1,75 +1,107 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import { UserCheck, Video, Calendar, Eye, FileText } from "lucide-react";
-import { useReceivedApplications, useScheduleInterview, useUpdateApplicationStatus } from "../hooks/useInstitute";
+import { useSearchParams } from "react-router";
+import {
+  useReceivedApplications,
+  useScheduleInterview,
+  useUpdateApplicationStatus,
+} from "../hooks/useInstitute";
 import ApplicantDetailsModal from "../components/ApplicantDetailsModal";
 import { DashboardHeader } from "@/shared/components/layout/DashboardLayout";
-import EmptyState from "@/shared/components/EmptyState";
 import QueryState from "@/shared/components/QueryState";
 import Modal from "@/shared/components/Modal";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { notify } from "@/shared/utils/notify";
 import { useConfirm } from "@/shared/components/ConfirmDialog";
 import { formatDate } from "@/shared/utils/format";
+import { initialsOf } from "@/shared/utils/subject";
 import {
   APPLICATION_STATUS_OPTIONS,
-  applicationBadgeClass,
   canTransitionApplicationStatus,
-  isTerminalApplicationStatus,
 } from "@/shared/constants/options";
+import { Search } from "lucide-react";
 
 const today = () => new Date().toISOString().split("T")[0];
 
 function ScheduleDemoModal({ application, onClose }) {
   const schedule = useScheduleInterview();
-  const [form, setForm] = useState({ date: today(), time: "11:00", topic: "", meetingLink: "", notes: "" });
+  const [form, setForm] = useState({
+    date: today(),
+    time: "11:00",
+    topic: "",
+    meetingLink: "",
+    notes: "",
+  });
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.topic.trim()) return notify.error("Please enter the trial lecture topic.");
+    if (!form.topic.trim())
+      return notify.error("Please enter the demo lecture topic");
     // Send the local date/time as an ISO instant so the teacher sees the same moment in their timezone.
-    const scheduledAt = new Date(`${form.date}T${form.time || "00:00"}`).toISOString();
+    const scheduledAt = new Date(
+      `${form.date}T${form.time || "00:00"}`,
+    ).toISOString();
     schedule.mutate(
       { applicationId: application.id, ...form, scheduledAt },
       {
         onSuccess: () => {
-          notify.success("Demo lecture scheduled successfully.");
+          notify.success("Demo lecture scheduled");
           onClose();
         },
-        onError: (error) => notify.apiError(error, "Scheduling failed."),
-      }
+        onError: (error) => notify.apiError(error, "Scheduling failed"),
+      },
     );
   };
 
   return (
-    <Modal title="Schedule Whiteboard Demo Lecture" onClose={onClose}>
+    <Modal title="Schedule demo lecture" onClose={onClose}>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label className="form-label" htmlFor="sd-name">
-            Candidate Name
+            Candidate name
           </label>
-          <input id="sd-name" type="text" className="input-field" value={`${application.teacher_name} — ${application.vacancy_title}`} disabled />
+          <input
+            id="sd-name"
+            type="text"
+            className="input-field"
+            value={`${application.teacher_name} — ${application.vacancy_title}`}
+            disabled
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <div className="form-group">
             <label className="form-label" htmlFor="sd-date">
-              Demo Date
+              Demo date
             </label>
-            <input id="sd-date" type="date" className="input-field" min={today()} value={form.date} onChange={set("date")} required />
+            <input
+              id="sd-date"
+              type="date"
+              className="input-field"
+              min={today()}
+              value={form.date}
+              onChange={set("date")}
+              required
+            />
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="sd-time">
               Time
             </label>
-            <input id="sd-time" type="time" className="input-field" value={form.time} onChange={set("time")} required />
+            <input
+              id="sd-time"
+              type="time"
+              className="input-field"
+              value={form.time}
+              onChange={set("time")}
+              required
+            />
           </div>
         </div>
 
         <div className="form-group">
           <label className="form-label" htmlFor="sd-topic">
-            Trial Lecture Topic
+            Demo lecture topic
           </label>
           <input
             id="sd-topic"
@@ -84,44 +116,209 @@ function ScheduleDemoModal({ application, onClose }) {
 
         <div className="form-group">
           <label className="form-label" htmlFor="sd-link">
-            Video Meeting URL
+            Video meeting URL
           </label>
-          <input id="sd-link" type="url" className="input-field" placeholder="https://meet.google.com/..." value={form.meetingLink} onChange={set("meetingLink")} />
+          <input
+            id="sd-link"
+            type="url"
+            className="input-field"
+            placeholder="https://meet.google.com/..."
+            value={form.meetingLink}
+            onChange={set("meetingLink")}
+          />
         </div>
 
         <div className="form-group">
           <label className="form-label" htmlFor="sd-notes">
-            Instructions for the Candidate
+            Instructions for the candidate
           </label>
-          <textarea id="sd-notes" className="input-field" rows={3} placeholder="Duration, format, what to prepare..." value={form.notes} onChange={set("notes")} />
+          <textarea
+            id="sd-notes"
+            className="input-field"
+            rows={3}
+            placeholder="Duration, format, what to prepare"
+            value={form.notes}
+            onChange={set("notes")}
+          />
         </div>
 
-        <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: "1rem" }} disabled={schedule.isPending}>
-          {schedule.isPending ? "Scheduling..." : "Confirm Demo Schedule"}
+        <button
+          type="submit"
+          className="btn btn-primary"
+          style={{ width: "100%", marginTop: 8 }}
+          disabled={schedule.isPending}
+        >
+          {schedule.isPending ? "Scheduling…" : "Confirm demo schedule"}
         </button>
       </form>
     </Modal>
   );
 }
 
+const COLUMNS = [
+  { status: "APPLIED", name: "New", dot: "#A1A1AA" },
+  { status: "UNDER_REVIEW", name: "In review", dot: "#3B82F6" },
+  { status: "SHORTLISTED", name: "Shortlisted", dot: "#8B5CF6" },
+  { status: "INTERVIEW", name: "Demo round", dot: "#F59E0B" },
+  { status: "SELECTED", name: "Offer", dot: "#10B981" },
+];
+
+/** Five-column applicant board. `onAdvance(app)` moves a card to the next stage. */
+export function PipelineBoard({
+  applications,
+  readOnly = false,
+  onOpen,
+  onAdvance,
+  busyId,
+}) {
+  return (
+    <div className={`kanban${readOnly ? " is-compact" : ""}`}>
+      {COLUMNS.map((col, ci) => {
+        const cards = applications.filter(
+          (a) => (a.status || "APPLIED") === col.status,
+        );
+        const next = COLUMNS[ci + 1];
+        return (
+          <div key={col.status} className="kanban-col">
+            <span
+              className="kanban-col-head"
+              style={{ padding: "2px 2px 4px" }}
+            >
+              <span className="sq" style={{ background: col.dot }} />
+              {col.name}
+              <span className="n">{cards.length}</span>
+            </span>
+            <div className="kanban-cards">
+              {cards.length === 0 && <div className="kanban-empty">Empty</div>}
+              {cards.map((a) => (
+                <div key={a.id} className="kanban-card">
+                  <button
+                    type="button"
+                    onClick={() => onOpen?.(a)}
+                    disabled={!onOpen}
+                    style={{
+                      display: "flex",
+                      gap: 8,
+                      alignItems: "center",
+                      background: "none",
+                      border: 0,
+                      padding: 0,
+                      textAlign: "left",
+                      cursor: onOpen ? "pointer" : "default",
+                      minWidth: 0,
+                    }}
+                  >
+                    <span
+                      className="avatar-xs"
+                      style={{ width: 28, height: 28, fontSize: 11 }}
+                    >
+                      {initialsOf(a.teacher_name)}
+                    </span>
+                    <span
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        minWidth: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 500,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {a.teacher_name}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          color: "var(--text-muted)",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {a.vacancy_title}
+                      </span>
+                    </span>
+                  </button>
+                  {a.interview_date && col.status === "INTERVIEW" && (
+                    <span
+                      className="mono"
+                      style={{ fontSize: 11, color: "var(--text-muted)" }}
+                    >
+                      {formatDate(a.interview_date)}
+                      {a.interview_time ? ` · ${a.interview_time}` : ""}
+                    </span>
+                  )}
+                  {!readOnly && next && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      style={{
+                        minHeight: 28,
+                        height: 28,
+                        fontSize: 12,
+                        justifyContent: "flex-start",
+                      }}
+                      disabled={busyId === a.id}
+                      onClick={() => onAdvance?.(a, next.status)}
+                    >
+                      → {next.name}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function InstituteApplicantsPage() {
-  useDocumentTitle("ATS Applicants");
+  useDocumentTitle("Applicants");
   const query = useReceivedApplications();
   const updateStatus = useUpdateApplicationStatus();
   const confirm = useConfirm();
+  const [params, setParams] = useSearchParams();
+  const vacancyId = params.get("vacancy") || "";
   const [demoFor, setDemoFor] = useState(null);
   const [selectedApplicantId, setSelectedApplicantId] = useState(null);
-  const applicants = query.data || [];
-  const selectedApplicant = selectedApplicantId ? applicants.find((a) => a.id === selectedApplicantId) || null : null;
+  const all = query.data || [];
+  const vacancyOptions = [
+    ...new Map(all.map((a) => [a.vacancy_id, a.vacancy_title])).entries(),
+  ];
+  const [nameQuery, setNameQuery] = useState("");
+  const needle = nameQuery.trim().toLowerCase();
+  const applicants = all.filter(
+    (a) =>
+      (!vacancyId || a.vacancy_id === vacancyId) &&
+      (!needle ||
+        `${a.teacher_name} ${a.vacancy_title}`.toLowerCase().includes(needle)),
+  );
+  const closed = applicants.filter((a) =>
+    ["REJECTED", "WITHDRAWN"].includes(a.status),
+  );
+  const selectedApplicant = selectedApplicantId
+    ? all.find((a) => a.id === selectedApplicantId) || null
+    : null;
 
   const statusLabelOf = (value) =>
-    APPLICATION_STATUS_OPTIONS.find((o) => o.value === value)?.label || (value === "WITHDRAWN" ? "Withdrawn" : value);
+    APPLICATION_STATUS_OPTIONS.find((o) => o.value === value)?.label ||
+    (value === "WITHDRAWN" ? "Withdrawn" : value);
 
   const handleStatusChange = async (app, status) => {
     const currentStatus = app.status || "APPLIED";
     if (status === currentStatus) return;
     if (!canTransitionApplicationStatus(currentStatus, status)) {
-      notify.error("Status can only move forward and cannot be changed once finalized.");
+      notify.error(
+        "Status can only move forward and cannot be changed once finalized",
+      );
       return;
     }
 
@@ -137,7 +334,7 @@ export default function InstituteApplicantsPage() {
       const ok = await confirm({
         title: `Select ${app.teacher_name}?`,
         message: `Mark ${app.teacher_name} as Selected for "${app.vacancy_title}"? This decision is final and cannot be reversed.`,
-        confirmLabel: "Confirm Selection",
+        confirmLabel: "Confirm selection",
       });
       if (!ok) return;
     }
@@ -145,109 +342,150 @@ export default function InstituteApplicantsPage() {
     updateStatus.mutate(
       { id: app.id, status },
       {
-        onSuccess: () => notify.success(`Applicant status updated to ${statusLabelOf(status)}.`),
-        onError: (error) => notify.apiError(error, "Failed to update status."),
-      }
+        onSuccess: () => notify.success(`Moved to ${statusLabelOf(status)}`),
+        onError: (error) => notify.apiError(error, "Failed to update status"),
+      },
     );
   };
 
+  // Moving into the demo round means scheduling it, so that step opens the scheduler.
+  const advance = (app, status) =>
+    status === "INTERVIEW" && !app.interview_date
+      ? setDemoFor(app)
+      : handleStatusChange(app, status);
+
   return (
     <div>
-      <DashboardHeader title="Applicant Tracking & ATS Pipeline" subtitle="Review candidate applications and schedule whiteboard trial lectures" />
+      <DashboardHeader
+        title="Applicant pipeline"
+        subtitle="Move candidates from new to offer. Open a card for the profile, resume and demo scheduling."
+        actions={
+          vacancyOptions.length > 1 && (
+            <select
+              className="input-select"
+              style={{ width: "auto", minWidth: 220 }}
+              aria-label="Vacancy"
+              value={vacancyId}
+              onChange={(e) =>
+                setParams(e.target.value ? { vacancy: e.target.value } : {}, {
+                  replace: true,
+                })
+              }
+            >
+              <option value="">All vacancies</option>
+              {vacancyOptions.map(([id, title]) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          )
+        }
+      />
 
-      <QueryState query={query} loadingLabel="Loading applicants...">
+      {all.length > 0 && (
+        <div className="list-toolbar">
+          <label className="list-toolbar-search">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              value={nameQuery}
+              onChange={(e) => setNameQuery(e.target.value)}
+              placeholder="Search applicant or vacancy"
+              aria-label="Search applicants"
+            />
+          </label>
+          <span className="list-toolbar-meta">
+            <span className="mono">
+              {applicants.length === all.length
+                ? all.length
+                : `${applicants.length} of ${all.length}`}
+            </span>{" "}
+            applicants
+          </span>
+        </div>
+      )}
+      <QueryState query={query} loadingLabel="Loading applicants" skeleton="kanban">
         {applicants.length === 0 ? (
-          <EmptyState icon={UserCheck} title="No Applications Received Yet">
-            When verified educators apply to your posted vacancies, their profiles will appear in this ATS pipeline.
-          </EmptyState>
-        ) : (
-          <div className="table-responsive">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Candidate Name</th>
-                  <th>Applied Vacancy</th>
-                  <th>Applied Date</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {applicants.map((app) => {
-                  const currentStatus = app.status || "APPLIED";
-                  const terminal = isTerminalApplicationStatus(currentStatus);
-                  return (
-                    <tr key={app.id}>
-                      <td>
-                        <div>
-                          <strong
-                            onClick={() => setSelectedApplicantId(app.id)}
-                            style={{ cursor: "pointer", color: "var(--primary-color)" }}
-                            title="Click to view candidate details & resume"
-                          >
-                            {app.teacher_name}
-                          </strong>
-                          {app.resume_url && (
-                            <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "0.25rem", marginTop: "0.2rem" }}>
-                              <FileText size={12} /> Resume Attached
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td>{app.vacancy_title}</td>
-                      <td>{formatDate(app.applied_date || app.created_at)}</td>
-                      <td>
-                        {terminal ? (
-                          <span className={`badge ${applicationBadgeClass(currentStatus)}`} title="Final status — cannot be changed">
-                            {statusLabelOf(currentStatus)}
-                          </span>
-                        ) : (
-                          <select
-                            className="input-select input-compact"
-                            aria-label={`Status for ${app.teacher_name}`}
-                            value={currentStatus}
-                            disabled={updateStatus.isPending && updateStatus.variables?.id === app.id}
-                            onChange={(e) => handleStatusChange(app, e.target.value)}
-                          >
-                            {APPLICATION_STATUS_OPTIONS.map((o) => {
-                              const allowed = o.value === currentStatus || canTransitionApplicationStatus(currentStatus, o.value);
-                              return (
-                                <option key={o.value} value={o.value} disabled={!allowed}>
-                                  {o.label}
-                                </option>
-                              );
-                            })}
-                          </select>
-                        )}
-                      </td>
-                      <td>
-                        <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
-                          <button
-                            className="btn btn-outline btn-sm"
-                            title="View full candidate details, qualifications & resume"
-                            onClick={() => setSelectedApplicantId(app.id)}
-                            style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
-                          >
-                            <Eye size={13} /> View Resume
-                          </button>
-                          {app.interview_date ? (
-                            <span style={{ fontSize: "0.85rem", color: "var(--color-brand-accent)", fontWeight: 600, whiteSpace: "nowrap" }}>
-                              <Calendar size={14} aria-hidden="true" /> {formatDate(app.interview_date)}
-                              {app.interview_time ? ` · ${app.interview_time}` : ""}
-                            </span>
-                          ) : (
-                            <button className="btn btn-outline btn-sm" disabled={terminal} onClick={() => setDemoFor(app)}>
-                              <Video size={13} /> Schedule Demo
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="empty-state-card">
+            <h3>No applications received yet</h3>
+            <p>
+              When verified teachers apply to your vacancies, they appear here
+              as cards you can move through the pipeline.
+            </p>
           </div>
+        ) : (
+          <>
+            <PipelineBoard
+              applications={applicants}
+              onOpen={(a) => setSelectedApplicantId(a.id)}
+              onAdvance={advance}
+              busyId={
+                updateStatus.isPending ? updateStatus.variables?.id : null
+              }
+            />
+            {closed.length > 0 && (
+              <div style={{ marginTop: 24 }}>
+                <div
+                  style={{
+                    fontSize: 15,
+                    fontWeight: 600,
+                    margin: "0 2px 10px",
+                  }}
+                >
+                  Closed{" "}
+                  <span
+                    className="mono"
+                    style={{
+                      fontSize: 12,
+                      color: "var(--text-faint)",
+                      fontWeight: 400,
+                    }}
+                  >
+                    {closed.length}
+                  </span>
+                </div>
+                <div
+                  className="list-box scroll-box"
+                  style={{ "--scroll-h": "320px" }}
+                >
+                  {closed.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className="list-box-row"
+                      onClick={() => setSelectedApplicantId(a.id)}
+                      style={{
+                        width: "100%",
+                        gridTemplateColumns: "minmax(0,1fr) auto",
+                        border: 0,
+                        borderBottom: "1px solid #F4F4F5",
+                        background: "#fff",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        fontFamily: "inherit",
+                      }}
+                    >
+                      <span style={{ fontSize: 14 }}>
+                        {a.teacher_name}{" "}
+                        <span
+                          style={{ color: "var(--text-muted)", fontSize: 12.5 }}
+                        >
+                          · {a.vacancy_title}
+                        </span>
+                      </span>
+                      <span
+                        className="status-dot"
+                        data-tone={a.status === "REJECTED" ? "red" : undefined}
+                      >
+                        {statusLabelOf(a.status)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </QueryState>
 
@@ -261,7 +499,12 @@ export default function InstituteApplicantsPage() {
         />
       )}
 
-      {demoFor && <ScheduleDemoModal application={demoFor} onClose={() => setDemoFor(null)} />}
+      {demoFor && (
+        <ScheduleDemoModal
+          application={demoFor}
+          onClose={() => setDemoFor(null)}
+        />
+      )}
     </div>
   );
 }

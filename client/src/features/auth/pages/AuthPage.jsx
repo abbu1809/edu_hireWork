@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useDispatch } from "react-redux";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import { bootstrapSession, loginUser, registerUser, setUser } from "../store/authSlice";
+import { BrandMark } from "@/shared/components/layout/Navbar";
+import { loginUser, registerUser } from "../store/authSlice";
 import { authApi } from "../api/auth.api";
 import { useAuth } from "../hooks/useAuth";
-import { GoogleButton, PasswordInput, RoleSelector, readAuthHash } from "../components/AuthFormParts";
+import { GoogleButton, PasswordInput, readAuthHash } from "../components/AuthFormParts";
 import OtpStep from "../components/OtpStep";
 import { notify } from "@/shared/utils/notify";
-import { applySession, getErrorMessage } from "@/shared/api/httpClient";
+import { getErrorMessage } from "@/shared/api/httpClient";
 import { homePathForRole } from "@/shared/utils/format";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { SIGNUP_SUBJECTS } from "@/shared/constants/options";
@@ -18,10 +18,10 @@ const MODES = ["login", "signup", "forgot", "reset_password"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const HEADINGS = {
-  login: ["Welcome Back", "Sign in to access your verified educator or recruiter dashboard"],
-  signup: ["Create Your Account", "Join India's premier faculty hiring mediator network"],
-  forgot: ["Reset Password", "Enter your email to receive recovery instructions"],
-  reset_password: ["Set New Password", "Choose a strong password for your FacultyKart account"],
+  login: ["Welcome back", "Log in to your FacultyKart account."],
+  signup: ["Create your account", ""],
+  forgot: ["Reset your password", "Enter your email and we'll send a reset link."],
+  reset_password: ["Set a new password", "Choose a password with at least 6 characters."],
 };
 
 export default function AuthPage({ forcedMode }) {
@@ -52,92 +52,15 @@ export default function AuthPage({ forcedMode }) {
   const [verifying, setVerifying] = useState(false);
   const { data: authConfig } = useQuery({ queryKey: ["auth", "config"], queryFn: authApi.config, staleTime: 10 * 60 * 1000 });
 
-  const oauthHandled = useRef(false);
-
-  // Listen for successful authentication from the Google OAuth popup
+  // Coming back via the browser's back button after leaving for Google: re-enable the button.
   useEffect(() => {
-    const handleAuthMessage = (data) => {
-      if (!data) return;
-
-      if (data.type === "oauth_error") {
-        setGoogleBusy(false);
-        if (data.message) notify.error(data.message);
-        return;
-      }
-
-      if (data.type === "oauth_success" && data.user && !oauthHandled.current) {
-        oauthHandled.current = true;
-        setGoogleBusy(false);
-        if (data.session) {
-          applySession(data.session);
-        }
-        dispatch(setUser(data.user));
-        notify.success(
-          data.created
-            ? `Welcome ${data.user.name}! Your ${data.user.role?.toUpperCase()} account is ready.`
-            : "Logged in successfully!"
-        );
-        navigate(location.state?.from || homePathForRole(data.user.role), { replace: true });
-      }
-    };
-
-    // 1. BroadcastChannel: works across tabs/windows of the same origin even when COOP severs opener
-    const authChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("facultykart-auth") : null;
-    if (authChannel) {
-      authChannel.onmessage = (e) => handleAuthMessage(e.data);
-    }
-
-    // 2. Token-free storage ping fallback: restores session from httpOnly cookie if BroadcastChannel was missed
-    const handleStorage = async (e) => {
-      if (e.key === "facultykart_oauth_ping" && e.newValue && !oauthHandled.current) {
-        try {
-          localStorage.removeItem("facultykart_oauth_ping");
-        } catch {}
-        const result = await dispatch(bootstrapSession());
-        if (bootstrapSession.fulfilled.match(result) && result.payload?.user && !oauthHandled.current) {
-          oauthHandled.current = true;
-          setGoogleBusy(false);
-          notify.success("Logged in successfully!");
-          navigate(location.state?.from || homePathForRole(result.payload.user.role), { replace: true });
-        }
-      }
-    };
-    window.addEventListener("storage", handleStorage);
-
-    // 3. postMessage fallback (when opener is available)
-    const handleMessage = (e) => {
-      if (e.origin !== window.location.origin) return;
-      handleAuthMessage(e.data);
-    };
-    window.addEventListener("message", handleMessage);
-
-    // Reset loading state when tab regains focus or returns via bfcache
-    const handleFocus = () => {
-      setTimeout(() => setGoogleBusy(false), 600);
-    };
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        setTimeout(() => setGoogleBusy(false), 600);
-      }
-    };
-    const handleReset = () => {
+    const reset = () => {
       setBusy(false);
       setGoogleBusy(false);
     };
-
-    window.addEventListener("focus", handleFocus);
-    window.addEventListener("pageshow", handleReset);
-    document.addEventListener("visibilitychange", handleVisibility);
-
-    return () => {
-      if (authChannel) authChannel.close();
-      window.removeEventListener("storage", handleStorage);
-      window.removeEventListener("message", handleMessage);
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("pageshow", handleReset);
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
-  }, [dispatch, location.state, navigate]);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   // Tokens in the URL hash: a password-recovery link, or an email-confirmation / OAuth return.
   useEffect(() => {
@@ -172,26 +95,26 @@ export default function AuthPage({ forcedMode }) {
     if (authMode !== "forgot" && password.length < 6) return "Password must be at least 6 characters.";
     if (authMode === "signup") {
       if (name.trim().length < 2) return signupRole === "teacher" ? "Please enter your full name." : "Please enter institute name.";
-      if (phone.replace(/\D/g, "").length < 10) return "Please enter a valid 10-digit mobile number.";
-      if (password !== confirmPassword) return "Passwords do not match.";
+      if (phone.replace(/\D/g, "").length !== 10) return "Please enter a valid 10-digit mobile number.";
     }
     return null;
   };
 
   const createAccount = async () => {
-    const payload = { name, email, password, phone, role: signupRole };
+    const payload = { name, email, password, phone: `+91 ${phone.replace(/\D/g, "")}`, role: signupRole };
     if (signupRole === "teacher") Object.assign(payload, { city, subject });
     const result = await dispatch(registerUser(payload));
     if (registerUser.fulfilled.match(result)) {
       setOtpStage(null);
       if (result.payload.requiresVerification) {
-        notify.success("Registration successful! Please check your email to verify your account.");
+        notify.success("Account created. Check your email to verify it");
         setPassword("");
         setConfirmPassword("");
         switchMode("login");
       } else {
-        notify.success(`Welcome ${name}! Your ${(result.payload.user?.role || signupRole).toUpperCase()} account is ready.`);
-        navigate(homePathForRole(result.payload.user?.role), { replace: true });
+        const newRole = String(result.payload.user?.role || signupRole).toLowerCase();
+        notify.success(`Your ${newRole} account is ready`);
+        navigate(newRole === "teacher" || newRole === "institute" ? "/onboarding" : homePathForRole(newRole), { replace: true });
       }
       return;
     }
@@ -248,7 +171,7 @@ export default function AuthPage({ forcedMode }) {
           navigate("/auth/callback", { state: { needsRole: true } });
           return;
         }
-        notify.success("Logged in successfully!");
+        notify.success("Signed in");
         navigate(location.state?.from || homePathForRole(result.payload.user?.role), { replace: true });
       } else {
         notify.error(result.payload?.message);
@@ -267,10 +190,10 @@ export default function AuthPage({ forcedMode }) {
       if (authMode === "forgot") {
         setForgotNotFound(false);
         await authApi.forgotPassword(email.trim());
-        notify.success("Password reset link sent to your registered email.");
+        notify.success("Password reset link sent to your registered email");
       } else {
         await authApi.resetPassword({ accessToken: recoveryToken, password });
-        notify.success("Password updated successfully! You can now log in.");
+        notify.success("Password updated. You can sign in now");
         setPassword("");
         setConfirmPassword("");
         navigate("/auth?mode=login", { replace: true });
@@ -285,313 +208,232 @@ export default function AuthPage({ forcedMode }) {
     }
   };
 
+  /**
+   * Google sign-in in the same window (PKCE). The server keeps the code verifier
+   * in an httpOnly cookie; Google returns a one-time code to /auth/callback, which
+   * the server exchanges. No tokens ever appear in the URL or pass between windows.
+   */
   const handleGoogle = async () => {
-    oauthHandled.current = false;
     setGoogleBusy(true);
-
-    // Open popup synchronously inside the click handler so browsers never block it.
-    const width = 500;
-    const height = 650;
-    const left = window.screenX + (window.outerWidth - width) / 2;
-    const top = window.screenY + (window.outerHeight - height) / 2;
-    const popup = window.open(
-      "",
-      "google_auth_popup",
-      `width=${width},height=${height},left=${left},top=${top},status=no,resizable=yes`
-    );
-
-    if (popup) {
-      try {
-        popup.document.title = "Sign in with Google";
-        popup.document.body.innerHTML =
-          '<div style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#1f2937;background:#faf9f6;">Connecting to Google…</div>';
-      } catch {}
-    }
-
     try {
       // New sign-ups carry the chosen role; sign-ins keep the account's existing role.
       const role = authMode === "signup" ? signupRole : undefined;
-      const result = await authApi.googleUrl({ role, intent: authMode, popup: Boolean(popup) });
+      const result = await authApi.googleUrl({ role, intent: authMode });
       if (!result?.url) throw new Error("Google sign-in URL was not returned by the server.");
-
-      if (popup) {
-        popup.location.href = result.url;
-      } else {
-        // Fallback only if popup was blocked by the browser
-        window.location.assign(result.url);
-      }
-    } catch (error) {
       try {
-        popup?.close();
+        if (location.state?.from) sessionStorage.setItem("fk:after-login", location.state.from);
       } catch {}
-      notify.error(`Google sign-in error: ${getErrorMessage(error)}`);
+      window.location.assign(result.url);
+    } catch (error) {
+      notify.error(getErrorMessage(error, "Google sign-in is not available right now"));
       setGoogleBusy(false);
     }
   };
 
   const loading = isSubmitting || busy;
-  const [title, subtitle] = HEADINGS[authMode];
+  const isInst = signupRole === "institute";
+  const [title, subtitle] =
+    authMode === "signup" ? [HEADINGS.signup[0], isInst ? "Start hiring verified faculty." : "Build your verified teaching profile."] : HEADINGS[authMode];
+  const panel =
+    authMode === "signup" && isInst
+      ? ["Hire faculty you have already seen teach.", "Post vacancies, review demo lectures and manage every applicant in one pipeline."]
+      : ["One verified profile. Every serious institute.", "KYC-verified teaching profiles for IIT-JEE, NEET, Foundation and K-12."];
+  const showSwap = authMode === "login" || authMode === "signup";
 
   return (
-    <div
-      className="hero-warm-canvas"
-      style={{ minHeight: "85vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "3rem 1rem" }}
-    >
-      <div className="card" style={{ maxWidth: "520px", width: "100%", padding: "clamp(1.5rem, 5vw, 2.5rem) clamp(1.25rem, 4vw, 2rem)" }}>
-        <Link
-          to="/"
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", fontSize: "0.88rem", fontWeight: "600", marginBottom: "1.5rem" }}
-        >
-          <ArrowLeft size={16} /> Back to Homepage
-        </Link>
-
-        <div style={{ textAlign: "center", marginBottom: "2rem" }}>
-          <h1 className="serif-headline" style={{ fontSize: "1.85rem", color: "var(--color-brand-house)", marginBottom: "0.5rem" }}>
-            {title}
-          </h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "0.92rem" }}>{subtitle}</p>
+    <div className="auth-shell">
+      <div className="auth-form-side">
+        <div
+          className="dot-grid"
+          style={{
+            inset: 0,
+            backgroundImage: "radial-gradient(#E4E4E7 1px, transparent 1px)",
+            WebkitMaskImage: "radial-gradient(ellipse 60% 50% at 50% 40%, #000, transparent 75%)",
+            maskImage: "radial-gradient(ellipse 60% 50% at 50% 40%, #000, transparent 75%)",
+          }}
+        />
+        <div className="auth-topbar">
+          <BrandMark />
+          {showSwap ? (
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => switchMode(authMode === "signup" ? "login" : "signup")}>
+              {authMode === "signup" ? "Log in" : "Create account"}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate("/auth?mode=login")}>
+              Back to log in
+            </button>
+          )}
         </div>
 
-        {authMode === "signup" && otpStage ? (
-          <OtpStep
-            email={otpStage.email}
-            resendInSeconds={otpStage.resendInSeconds}
-            verifying={verifying || isSubmitting}
-            onVerify={verifyOtpAndCreate}
-            onResend={requestOtp}
-            onBack={() => setOtpStage(null)}
-          />
-        ) : (
-        <>
-        {/* Sign In / Register toggle */}
-        {(authMode === "login" || authMode === "signup") && (
-          <div role="tablist" aria-label="Account access" className="segmented" style={{ marginBottom: "1.75rem" }}>
+        <div className="auth-center">
+          <div className="auth-col">
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, textAlign: "center" }}>
+              <h1>{title}</h1>
+              <p style={{ fontSize: 14.5, color: "var(--text-muted)" }}>{subtitle}</p>
+            </div>
+
+            {authMode === "signup" && !otpStage && (
+              <div className="segmented is-block" role="tablist" aria-label="Account type" style={{ borderRadius: 11 }}>
+                {[
+                  ["teacher", "I’m a teacher"],
+                  ["institute", "I’m hiring"],
+                ].map(([r, label]) => (
+                  <button key={r} type="button" role="tab" aria-selected={signupRole === r} style={{ padding: 8, fontSize: 13.5, borderRadius: 9 }} onClick={() => switchRole(r)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="auth-card">
+              {authMode === "signup" && otpStage ? (
+                <OtpStep
+                  email={otpStage.email}
+                  resendInSeconds={otpStage.resendInSeconds}
+                  verifying={verifying || isSubmitting}
+                  onVerify={verifyOtpAndCreate}
+                  onResend={requestOtp}
+                  onBack={() => setOtpStage(null)}
+                />
+              ) : (
+                <>
+                  {showSwap && (
+                    <>
+                      <GoogleButton onClick={handleGoogle} disabled={loading || googleBusy} loading={googleBusy} label="Continue with Google" />
+                      <div className="or-divider">or</div>
+                    </>
+                  )}
+
+                  <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                    {authMode === "signup" && (
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label className="form-label" htmlFor="auth-name">{isInst ? "Institute name" : "Full name"}</label>
+                        <input id="auth-name" type="text" className="input-field" autoComplete={isInst ? "organization" : "name"} value={name} onChange={(e) => setName(e.target.value)} />
+                      </div>
+                    )}
+
+                    {authMode === "signup" && (
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label className="form-label" htmlFor="auth-phone">Mobile number</label>
+                        <div className="prefix-field">
+                          <span className="prefix">+91</span>
+                          <input
+                            id="auth-phone"
+                            type="tel"
+                            inputMode="numeric"
+                            className="input-field"
+                            autoComplete="tel-national"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value.replace(/[^\d\s]/g, ""))}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {authMode === "signup" && !isInst && (
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                        <div className="form-group" style={{ margin: 0 }}>
+                          <label className="form-label" htmlFor="auth-subject">Subject</label>
+                          <select id="auth-subject" className="input-select" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                            {SIGNUP_SUBJECTS.map((s) => (
+                              <option key={s.value} value={s.value}>{s.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="form-group" style={{ margin: 0 }}>
+                          <label className="form-label" htmlFor="auth-city">City</label>
+                          <input id="auth-city" type="text" className="input-field" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} />
+                        </div>
+                      </div>
+                    )}
+
+                    {authMode !== "reset_password" && (
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label className="form-label" htmlFor="auth-email">Email</label>
+                        <input id="auth-email" type="email" className="input-field" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                      </div>
+                    )}
+
+                    {authMode !== "forgot" && (
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <label className="form-label" htmlFor="auth-password">{authMode === "reset_password" ? "New password" : "Password"}</label>
+                          {authMode === "login" && (
+                            <button type="button" onClick={() => switchMode("forgot")} style={{ background: "none", border: "none", color: "var(--text-muted)", fontSize: 13, cursor: "pointer", padding: 0 }}>
+                              Forgot?
+                            </button>
+                          )}
+                        </span>
+                        <PasswordInput id="auth-password" value={password} onChange={setPassword} autoComplete={authMode === "login" ? "current-password" : "new-password"} placeholder="" />
+                      </div>
+                    )}
+
+                    {authMode === "reset_password" && (
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label className="form-label" htmlFor="auth-confirm">Confirm new password</label>
+                        <PasswordInput id="auth-confirm" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" placeholder="" />
+                      </div>
+                    )}
+
+                    {authMode === "forgot" && forgotNotFound && (
+                      <div
+                        role="alert"
+                        style={{ background: "var(--color-error-bg)", border: "1px solid #FECACA", borderRadius: 10, padding: "10px 12px", fontSize: 13.5, color: "#B91C1C", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}
+                      >
+                        <span>No account found for <strong>{email}</strong></span>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => { setForgotNotFound(false); navigate("/auth?mode=signup"); }}>
+                          Create account
+                        </button>
+                      </div>
+                    )}
+
+                    <button type="submit" className="btn btn-black" style={{ minHeight: 44, marginTop: 4, fontSize: 14.5 }} disabled={loading}>
+                      {loading
+                        ? "Working…"
+                        : {
+                            login: "Log in",
+                            signup: authConfig?.signupOtpRequired ? "Continue" : "Create account",
+                            forgot: "Send reset link",
+                            reset_password: "Update password",
+                          }[authMode]}
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+
+            <span style={{ fontSize: 12.5, lineHeight: 1.55, color: "var(--text-faint)", textAlign: "center" }}>
+              By continuing you agree to the{" "}
+              <Link to="/terms" style={{ color: "var(--text-muted)", textDecoration: "underline" }}>Terms</Link> and{" "}
+              <Link to="/privacy" style={{ color: "var(--text-muted)", textDecoration: "underline" }}>Privacy policy</Link>.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <aside className="auth-visual" aria-hidden="true">
+        <div className="dark-panel">
+          <div className="glass-card">
             {[
-              ["login", "Sign In"],
-              ["signup", "Register"],
-            ].map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                role="tab"
-                aria-selected={authMode === mode}
-                onClick={() => switchMode(mode)}
-              >
-                {label}
-              </button>
+              ["Physics · IIT-JEE", "Verified"],
+              ["Chemistry · NEET", "Demo ready"],
+              ["Mathematics · JEE", "Interview"],
+            ].map(([t, st]) => (
+              <div key={t} className="glass-row">
+                <span style={{ width: 28, height: 28, borderRadius: "50%", background: "rgba(255,255,255,0.1)", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 600 }}>
+                  {t.slice(0, 2).toUpperCase()}
+                </span>
+                <span style={{ flex: 1, fontSize: 13, color: "#D1FAE5" }}>{t}</span>
+                <span className="mint-pill">{st}</span>
+              </div>
             ))}
           </div>
-        )}
-
-        {authMode === "signup" && <RoleSelector value={signupRole} onChange={switchRole} />}
-
-        <form onSubmit={handleSubmit} noValidate>
-          {authMode === "signup" && (
-            <div className="form-group">
-              <label className="form-label" htmlFor="auth-name">
-                {signupRole === "teacher" ? "Full Name" : "Institute Name"}
-              </label>
-              <input
-                id="auth-name"
-                type="text"
-                className="input-field"
-                autoComplete={signupRole === "teacher" ? "name" : "organization"}
-                placeholder={signupRole === "teacher" ? "e.g. Dr. Rajesh Sharma" : "e.g. Apex IIT-JEE Academy"}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-          )}
-
-          {authMode !== "reset_password" && (
-            <div className="form-group">
-              <label className="form-label" htmlFor="auth-email">
-                Email Address
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                className="input-field"
-                autoComplete="email"
-                placeholder="name@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-          )}
-
-          {authMode === "signup" && (
-            <div className="form-group">
-              <label className="form-label" htmlFor="auth-phone">
-                Phone Number
-              </label>
-              <input
-                id="auth-phone"
-                type="tel"
-                className="input-field"
-                autoComplete="tel"
-                placeholder="+91 98765 43210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </div>
-          )}
-
-          {authMode === "signup" && signupRole === "teacher" && (
-            <div className="grid grid-cols-1 gap-3 xs:grid-cols-2">
-              <div className="form-group">
-                <label className="form-label" htmlFor="auth-subject">
-                  Primary Subject
-                </label>
-                <select id="auth-subject" className="input-select" style={{ width: "100%" }} value={subject} onChange={(e) => setSubject(e.target.value)}>
-                  {SIGNUP_SUBJECTS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="auth-city">
-                  Location / City
-                </label>
-                <input
-                  id="auth-city"
-                  type="text"
-                  className="input-field"
-                  autoComplete="address-level2"
-                  placeholder="e.g. Kota, Delhi"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
-
-          {(authMode === "login" || authMode === "signup") && (
-            <div className="form-group">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <label className="form-label" htmlFor="auth-password">
-                  Password
-                </label>
-                {authMode === "login" && (
-                  <button
-                    type="button"
-                    style={{ background: "none", border: "none", color: "var(--color-brand-accent)", fontSize: "0.82rem", fontWeight: "600", cursor: "pointer" }}
-                    onClick={() => switchMode("forgot")}
-                  >
-                    Forgot password?
-                  </button>
-                )}
-              </div>
-              <PasswordInput
-                id="auth-password"
-                value={password}
-                onChange={setPassword}
-                autoComplete={authMode === "signup" ? "new-password" : "current-password"}
-              />
-            </div>
-          )}
-
-          {authMode === "reset_password" && (
-            <div className="form-group">
-              <label className="form-label" htmlFor="auth-new-password">
-                New Password
-              </label>
-              <PasswordInput id="auth-new-password" value={password} onChange={setPassword} autoComplete="new-password" />
-            </div>
-          )}
-
-          {(authMode === "signup" || authMode === "reset_password") && (
-            <div className="form-group">
-              <label className="form-label" htmlFor="auth-confirm">
-                {authMode === "signup" ? "Confirm Password" : "Confirm New Password"}
-              </label>
-              <PasswordInput id="auth-confirm" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" />
-            </div>
-          )}
-
-          {authMode === "forgot" && forgotNotFound && (
-            <div
-              role="alert"
-              style={{
-                background: "rgba(220, 38, 38, 0.08)",
-                border: "1px solid rgba(220, 38, 38, 0.25)",
-                borderRadius: "8px",
-                padding: "0.85rem 1rem",
-                marginTop: "0.75rem",
-                fontSize: "0.86rem",
-                color: "#991b1b",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "0.5rem",
-              }}
-            >
-              <span>No account found for <strong>{email}</strong>.</span>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  setForgotNotFound(false);
-                  navigate("/auth?mode=signup");
-                }}
-              >
-                Sign Up Now
-              </button>
-            </div>
-          )}
-
-          <button type="submit" className="btn btn-primary btn-lg" style={{ width: "100%", marginTop: "1rem" }} disabled={loading}>
-            {loading
-              ? "Processing..."
-              : {
-                  login: "Sign In",
-                  signup: authConfig?.signupOtpRequired ? "Continue — Verify Email" : "Create Account",
-                  forgot: "Send Reset Link",
-                  reset_password: "Update Password",
-                }[authMode]}
-          </button>
-        </form>
-
-        {(authMode === "forgot" || authMode === "reset_password") && (
-          <div style={{ textAlign: "center", marginTop: "1.25rem" }}>
-            <button
-              type="button"
-              style={{ background: "none", border: "none", color: "var(--color-brand-accent)", fontSize: "0.88rem", fontWeight: "600", cursor: "pointer" }}
-              onClick={() => navigate("/auth?mode=login")}
-            >
-              Back to Sign In
-            </button>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.035em", lineHeight: 1.15 }}>{panel[0]}</span>
+            <p style={{ fontSize: 14.5, lineHeight: 1.6, maxWidth: 420 }}>{panel[1]}</p>
           </div>
-        )}
-
-        {(authMode === "login" || authMode === "signup") && (
-          <div style={{ marginTop: "1.75rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1.25rem" }}>
-              <div style={{ flex: 1, height: "1px", background: "rgba(0,0,0,0.1)" }} />
-              <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)", fontWeight: "600" }}>OR</span>
-              <div style={{ flex: 1, height: "1px", background: "rgba(0,0,0,0.1)" }} />
-            </div>
-
-            <GoogleButton
-              onClick={handleGoogle}
-              disabled={loading || googleBusy}
-              loading={googleBusy}
-              label={authMode === "signup" ? `Sign up with Google as ${signupRole === "teacher" ? "Teacher" : "Institute"}` : "Continue with Google"}
-            />
-            {authMode === "login" && (
-              <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", textAlign: "center", marginTop: "0.75rem" }}>
-                New to FacultyKart? You'll choose Teacher or Institute after Google sign-in.
-              </p>
-            )}
-          </div>
-        )}
-        </>
-        )}
-      </div>
+        </div>
+      </aside>
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { lazy, Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-import FloatingFrap from "./FloatingFrap";
 import ScrollToTop from "../ScrollToTop";
 import LoadingState from "../LoadingState";
 import MaintenanceScreen from "../MaintenanceScreen";
@@ -17,6 +16,8 @@ import { selectCheckout } from "@/features/payments/store/paymentSlice";
 const RazorpayModal = lazy(() => import("@/features/payments/components/RazorpayModal"));
 
 const AUTH_PATHS = ["/auth", "/login", "/register", "/forgot-password"];
+// Portals and auth draw their own full-screen shell (no public nav / footer).
+const BARE_PATHS = ["/teacher", "/institute", "/admin", "/auth", "/onboarding"];
 
 export default function MainLayout() {
   useLinkPrefetch();
@@ -29,9 +30,10 @@ export default function MainLayout() {
   const isMaintenance = settings?.maintenance_mode === true || settings?.maintenance_mode === "true";
   const isAdmin = role === "admin";
   const isAuthRoute = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const bare = BARE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (isMaintenance && !isAdmin && !isAuthRoute) {
-    return <MaintenanceScreen message={settings?.maintenance_message} />;
+    return <MaintenanceScreen message={settings?.maintenance_message} contactEmail={settings?.contact_email} />;
   }
 
   return (
@@ -40,17 +42,17 @@ export default function MainLayout() {
         <div
           role="status"
           style={{
-            background: "#991b1b",
+            background: "var(--color-error)",
             color: "#ffffff",
             textAlign: "center",
-            padding: "0.45rem 1rem",
+            padding: "0.5rem 1rem",
             fontSize: "0.84rem",
-            fontWeight: 600,
+            fontWeight: 500,
           }}
         >
-          Maintenance Mode is ACTIVE — only administrators can currently access the platform.{" "}
-          <Link to="/admin/governance" style={{ color: "#fde68a", textDecoration: "underline", marginLeft: "0.4rem" }}>
-            Manage in Governance
+          Maintenance mode is on. Only administrators can use the platform.{" "}
+          <Link to="/admin/governance" style={{ color: "#fff", textDecoration: "underline", marginLeft: "0.5rem" }}>
+            Manage in governance
           </Link>
         </div>
       )}
@@ -58,20 +60,19 @@ export default function MainLayout() {
         Skip to main content
       </a>
       <ScrollToTop />
-      <Navbar />
+      {!bare && <Navbar />}
       {checkoutOpen && (
         <Suspense fallback={null}>
           <RazorpayModal />
         </Suspense>
       )}
-      <FloatingFrap />
       <main id="main-content" className="main-content" tabIndex={-1}>
         {/* Page-level boundary keeps the navbar and footer on screen while a page chunk loads. */}
         <Suspense fallback={<LoadingState />}>
           <Outlet />
         </Suspense>
       </main>
-      <Footer />
+      {!bare && <Footer />}
     </div>
   );
 }

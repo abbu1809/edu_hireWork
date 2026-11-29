@@ -172,7 +172,7 @@ export const AdminController = {
       await DocumentModel.updatePendingStatusForUser(serviceDb, req.params.id, approved ? "Approved" : "Rejected");
       await NotificationService.notify({
         userId: req.params.id,
-        title: approved ? "🎉 KYC Verification Approved!" : "⚠️ KYC Verification Update",
+        title: approved ? "KYC verification approved" : "KYC verification update",
         message: approved
           ? "Your credentials have been verified by FacultyKart."
           : `Your KYC submission was reviewed and rejected.${reason ? ` Reason: ${reason}` : " Please update your credentials."}`,

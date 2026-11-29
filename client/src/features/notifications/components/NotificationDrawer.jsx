@@ -1,42 +1,36 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
-import { Bell, CheckCheck, X, ExternalLink } from "lucide-react";
+import { Bell, BellOff, CheckCheck, X } from "lucide-react";
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from "../hooks/useNotifications";
-import EmptyState from "@/shared/components/EmptyState";
+import NotificationItem from "./NotificationItem";
+import { NOTIFICATION_TYPES, groupByDay, metaFor } from "../notificationMeta";
 import QueryState from "@/shared/components/QueryState";
-import { formatDateTime } from "@/shared/utils/format";
 
-const TYPE_BADGE = {
-  APPLICATION: "badge-role",
-  INTERVIEW: "badge-gold",
-  KYC: "badge-verified",
-  PAYMENT: "badge-verified",
-  MATCH: "badge-gold",
-  SYSTEM: "badge-pending",
-};
+const typeKey = (t) => (NOTIFICATION_TYPES[t] ? t : "INFO");
 
 export default function NotificationDrawer({ open, onClose }) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState("all"); // "all" | "unread"
+  const [type, setType] = useState("");
   const query = useNotifications();
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   const items = query.data?.items || [];
   const unread = query.data?.unread || 0;
-  const visible = filter === "unread" ? items.filter((n) => !n.read) : items;
+  const types = useMemo(() => [...new Set(items.map((n) => typeKey(n.type)))], [items]);
+  const visible = items.filter((n) => (filter === "all" || !n.read) && (!type || typeKey(n.type) === type));
+  const groups = groupByDay(visible);
+
+  if (!open) return null;
 
   const handleOpenItem = (n) => {
     if (!n.read) markRead.mutate(n.id);
@@ -47,144 +41,74 @@ export default function NotificationDrawer({ open, onClose }) {
   };
 
   return createPortal(
-    <div
-      className="drawer-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Notifications"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <div className="drawer-overlay" role="dialog" aria-modal="true" aria-label="Notifications" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <aside className="drawer-panel">
-        {/* Header */}
-        <div
-          style={{
-            padding: "1.15rem 1.25rem",
-            borderBottom: "1px solid var(--color-canvas-ceramic)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "0.75rem",
-            background: "var(--color-surface-white)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
-            <Bell size={19} color="var(--color-brand-house)" aria-hidden="true" />
-            <h2 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700, color: "var(--color-brand-house)" }}>
-              Notifications
-            </h2>
-            {unread > 0 && (
-              <span className="badge badge-gold" style={{ fontSize: "0.72rem" }}>
-                {unread} new
-              </span>
-            )}
+        <div className="notif-head">
+          <span className="notif-head-icon" aria-hidden="true"><Bell size={16} /></span>
+          <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Notifications</h2>
+            <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{unread ? `${unread} unread` : "You're all caught up"}</span>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-            {unread > 0 && (
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={() => markAll.mutate()}
-                disabled={markAll.isPending}
-                style={{ padding: "0.3rem 0.6rem", fontSize: "0.78rem" }}
-              >
-                <CheckCheck size={14} /> Read all
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn-icon"
-              onClick={onClose}
-              aria-label="Close notifications"
-              style={{ background: "var(--color-canvas-warm)", border: "none", cursor: "pointer" }}
-            >
-              <X size={18} />
+          <button type="button" className="btn-icon" onClick={onClose} aria-label="Close notifications">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="notif-filters">
+          <div className="segmented" role="tablist" aria-label="Filter">
+            <button type="button" role="tab" aria-selected={filter === "all"} onClick={() => setFilter("all")}>
+              All <span className="mono notif-count">{items.length}</span>
+            </button>
+            <button type="button" role="tab" aria-selected={filter === "unread"} onClick={() => setFilter("unread")}>
+              Unread <span className="mono notif-count">{unread}</span>
             </button>
           </div>
+          {types.length > 1 && (
+            <div className="notif-chips">
+              <button type="button" className="chip" aria-pressed={!type} onClick={() => setType("")}>All types</button>
+              {types.map((t) => {
+                const meta = metaFor(t);
+                const Icon = meta.icon;
+                return (
+                  <button key={t} type="button" className="chip" aria-pressed={type === t} onClick={() => setType(type === t ? "" : t)}>
+                    <Icon size={13} aria-hidden="true" /> {meta.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Filter tabs */}
-        <div
-          style={{
-            padding: "0.65rem 1.25rem",
-            borderBottom: "1px solid var(--color-canvas-ceramic)",
-            display: "flex",
-            gap: "0.5rem",
-            background: "var(--color-canvas-warm)",
-          }}
-        >
-          <button
-            type="button"
-            className={`btn btn-sm ${filter === "all" ? "btn-primary" : "btn-outline"}`}
-            onClick={() => setFilter("all")}
-          >
-            All ({items.length})
-          </button>
-          <button
-            type="button"
-            className={`btn btn-sm ${filter === "unread" ? "btn-primary" : "btn-outline"}`}
-            onClick={() => setFilter("unread")}
-          >
-            Unread ({unread})
-          </button>
-        </div>
-
-        {/* Scrollable List */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "1rem 1.15rem" }}>
-          <QueryState query={query} loadingLabel="Loading notifications...">
-            {visible.length === 0 ? (
-              <EmptyState bare icon={Bell} iconSize={26} title={filter === "unread" ? "All Caught Up" : "No Notifications Yet"}>
-                {filter === "unread"
-                  ? "You have no unread notifications."
-                  : "Application updates, demo schedules, KYC decisions and announcements will appear here."}
-              </EmptyState>
+        <div className="notif-list">
+          <QueryState query={query} loadingLabel="Loading notifications" skeleton="list">
+            {groups.length === 0 ? (
+              <div className="notif-empty">
+                <span className="notif-empty-icon" aria-hidden="true"><BellOff size={20} /></span>
+                <span style={{ fontSize: 15, fontWeight: 600 }}>{filter === "unread" ? "No unread notifications" : "No notifications yet"}</span>
+                <span style={{ fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.55, maxWidth: 300 }}>
+                  Application updates, demo schedules, verification decisions and announcements appear here.
+                </span>
+              </div>
             ) : (
-              <ul style={{ display: "flex", flexDirection: "column", gap: "0.65rem", listStyle: "none", padding: 0, margin: 0 }}>
-                {visible.map((n) => (
-                  <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenItem(n)}
-                      style={{
-                        width: "100%",
-                        textAlign: "left",
-                        cursor: "pointer",
-                        padding: "0.85rem 1rem",
-                        borderRadius: "10px",
-                        border: "1px solid var(--color-canvas-ceramic)",
-                        borderLeft: n.read ? "4px solid transparent" : "4px solid var(--color-brand-accent)",
-                        background: n.read ? "var(--color-surface-white)" : "var(--color-brand-light-tint)",
-                        font: "inherit",
-                        transition: "background 0.15s ease",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", alignItems: "flex-start" }}>
-                        <div style={{ fontWeight: n.read ? 600 : 700, fontSize: "0.9rem", color: "var(--text-primary)" }}>
-                          {n.title}
-                        </div>
-                        <span className={`badge ${TYPE_BADGE[n.type] || "badge-role"}`} style={{ fontSize: "0.68rem", flexShrink: 0 }}>
-                          {n.type}
-                        </span>
-                      </div>
-                      <p style={{ fontSize: "0.83rem", color: "var(--text-secondary)", margin: "0.3rem 0 0.4rem", lineHeight: 1.45 }}>
-                        {n.message}
-                      </p>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.73rem", color: "var(--text-muted)" }}>
-                        <span>{formatDateTime(n.created_at)}</span>
-                        {n.link && (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem", color: "var(--color-brand-accent)", fontWeight: 600 }}>
-                            Open <ExternalLink size={11} />
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              groups.map((g) => (
+                <section key={g.label}>
+                  <h3 className="notif-group">{g.label}</h3>
+                  {g.items.map((n) => (
+                    <NotificationItem key={n.id} n={n} onOpen={handleOpenItem} onMarkRead={(x) => markRead.mutate(x.id)} />
+                  ))}
+                </section>
+              ))
             )}
           </QueryState>
         </div>
+
+        {unread > 0 && (
+          <div className="notif-foot">
+            <button type="button" className="btn btn-outline btn-sm" style={{ width: "100%" }} onClick={() => markAll.mutate()} disabled={markAll.isPending}>
+              <CheckCheck size={15} aria-hidden="true" /> Mark all as read
+            </button>
+          </div>
+        )}
       </aside>
     </div>,
     document.body

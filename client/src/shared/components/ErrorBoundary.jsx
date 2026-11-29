@@ -25,7 +25,7 @@ export default class ErrorBoundary extends React.Component {
       >
         <div className="card w-full max-w-[520px] text-center" style={{ padding: "2.5rem" }}>
           <img src="/logo.png" alt="FacultyKart" style={{ height: "54px", width: "auto", margin: "0 auto 1rem", display: "block" }} />
-          <h2 style={{ color: "var(--color-brand-house)", fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.75rem" }}>
+          <h2 style={{ color: "var(--text-primary)", fontSize: "1.5rem", fontWeight: 600, marginBottom: "0.75rem" }}>
             FacultyKart
           </h2>
           <div
@@ -42,7 +42,7 @@ export default class ErrorBoundary extends React.Component {
             Something went wrong while loading this page. Please refresh to try again.
           </div>
           <button className="btn btn-primary" onClick={() => window.location.reload()}>
-            Refresh Application
+            Refresh application
           </button>
         </div>
       </div>

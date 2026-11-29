@@ -41,13 +41,14 @@ export default {
         warning: "var(--color-warning)",
       },
       fontFamily: {
-        sans: ["Inter", "Plus Jakarta Sans", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        serif: ["Lora", "Iowan Old Style", "Georgia", "serif"],
+        sans: ["Geist", "system-ui", "sans-serif"],
+        mono: ["Geist Mono", "ui-monospace", "monospace"],
+        serif: ["Geist", "system-ui", "sans-serif"],
         script: ["Kalam", "cursive"],
       },
       borderRadius: {
-        pill: "50px",
-        card: "12px",
+        pill: "999px",
+        card: "14px",
       },
       boxShadow: {
         card: "var(--shadow-card)",

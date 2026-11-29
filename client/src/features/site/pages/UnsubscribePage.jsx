@@ -30,7 +30,7 @@ export default function UnsubscribePage() {
         <span className="icon-circle" style={{ width: 60, height: 60, marginBottom: "1rem" }}>
           {ok ? <CheckCircle2 size={28} aria-hidden="true" /> : <MailX size={28} aria-hidden="true" />}
         </span>
-        <h1 style={{ fontSize: "1.5rem", color: "var(--color-brand-house)", marginBottom: "0.5rem" }}>
+        <h1 style={{ fontSize: "1.5rem", color: "var(--text-primary)", marginBottom: "0.5rem" }}>
           {ok ? "You've been unsubscribed" : "We couldn't process that link"}
         </h1>
         <p style={{ color: "var(--text-secondary)", marginBottom: "1.5rem" }}>

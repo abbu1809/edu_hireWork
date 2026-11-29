@@ -42,7 +42,7 @@ function ConfirmModal({ options, onResolve }) {
   return (
     <Modal title={title} onClose={() => onResolve(false)} maxWidth="460px">
       <form onSubmit={submit}>
-        <div style={{ display: "flex", gap: "0.9rem", alignItems: "flex-start", marginBottom: "1.25rem" }}>
+        <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start", marginBottom: "1.25rem" }}>
           <span
             className="icon-circle"
             style={danger ? { background: "var(--color-error-bg)", color: "var(--color-error)" } : undefined}
@@ -50,7 +50,7 @@ function ConfirmModal({ options, onResolve }) {
           >
             <Icon size={22} />
           </span>
-          {message && <p style={{ color: "var(--text-secondary)", lineHeight: 1.6, paddingTop: "0.6rem" }}>{message}</p>}
+          {message && <p style={{ color: "var(--text-secondary)", lineHeight: 1.6, paddingTop: "0.5rem" }}>{message}</p>}
         </div>
 
         {input && (

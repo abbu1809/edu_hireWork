@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from "react-redux";
 import { useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Lock, Phone, FileText, X, CheckCircle, Sparkles } from "lucide-react";
+import { ShieldCheck, Lock, Phone, FileText, X, CheckCircle } from "lucide-react";
 import { closeCheckout, payForTeacherUnlock, payForFacultyRegistration, selectCheckout, selectPaymentProcessing } from "../store/paymentSlice";
 import { usePaymentConfig } from "../hooks/usePaymentConfig";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -34,7 +34,7 @@ export default function RazorpayModal() {
         })
       );
       if (payForFacultyRegistration.fulfilled.match(result)) {
-        notify.success(`Payment of ${formatCurrency(result.payload.amount)} received! Your faculty profile is now activated. You can apply for all vacancies!`);
+        notify.success(`Payment of ${formatCurrency(result.payload.amount)} received. Your profile is active and you can apply for any vacancy.`);
         dispatch(refreshCurrentUser());
         queryClient.invalidateQueries({ queryKey: ["teachers"] });
         queryClient.invalidateQueries({ queryKey: ["myApplications"] });
@@ -76,21 +76,21 @@ export default function RazorpayModal() {
             <X size={20} aria-hidden="true" />
           </button>
           <div
-            className="mb-3 inline-flex items-center gap-2 rounded-pill px-3 py-1 text-xs font-bold tracking-wide"
+            className="mb-3 inline-flex items-center gap-2 rounded-pill px-3 py-1 text-xs font-semibold"
             style={{ background: "rgba(255,255,255,0.12)" }}
           >
-            <ShieldCheck size={14} /> RAZORPAY SECURE
+            <ShieldCheck size={16} /> Secured by Razorpay
           </div>
           <p className="mb-1 text-sm opacity-90">
-            {isFacultyReg ? "FacultyKart Educator Verification" : "FacultyKart Mediator Services"}
+            {isFacultyReg ? "Educator verification" : "Mediator services"}
           </p>
-          <h2 id="razorpay-title" className="text-3xl font-extrabold" style={{ color: "#fff" }}>
+          <h2 id="razorpay-title" className="text-3xl font-medium tabular-nums" style={{ color: "#fff" }}>
             {isLoading ? "…" : fee ? formatCurrency(fee) : "—"}
           </h2>
           <span className="text-sm" style={{ color: "var(--color-gold-light)" }}>
             {isFacultyReg
-              ? "One-Time Faculty Registration & Profile Activation Fee"
-              : `Unlock Contact & Resume: ${checkout.teacherName}`}
+              ? "One-time registration and profile activation"
+              : `Unlock contact and resume: ${checkout.teacherName}`}
           </span>
         </div>
 
@@ -109,7 +109,7 @@ export default function RazorpayModal() {
                 <FileText size={15} color="var(--color-brand-accent)" /> 75%+ completed profile active & visible to recruiters
               </li>
               <li className="flex items-center gap-2">
-                <Sparkles size={15} color="var(--color-brand-accent)" /> Eligible for direct mediator recommendations & demo trial invites
+                <CheckCircle size={15} color="var(--color-brand-accent)" /> Eligible for direct mediator recommendations & demo trial invites
               </li>
             </ul>
           ) : (
@@ -121,7 +121,7 @@ export default function RazorpayModal() {
                 <FileText size={15} color="var(--color-brand-accent)" /> Full resume download
               </li>
               <li className="flex items-center gap-2">
-                <Lock size={15} color="var(--color-brand-accent)" /> Saved to your Unlocked Contacts
+                <Lock size={15} color="var(--color-brand-accent)" /> Saved to your unlocked contacts
               </li>
             </ul>
           )}
@@ -142,7 +142,7 @@ export default function RazorpayModal() {
               onClick={handlePay}
               disabled={processing || isLoading || !enabled}
             >
-              {processing ? "Processing via Razorpay..." : fee ? `Pay ${formatCurrency(fee)} Now` : "Pay Now"}
+              {processing ? "Processing via Razorpay..." : fee ? `Pay ${formatCurrency(fee)} Now` : "Pay now"}
             </button>
             <button
               className="btn btn-outline btn-sm"
@@ -150,7 +150,7 @@ export default function RazorpayModal() {
               onClick={() => dispatch(closeCheckout())}
               disabled={processing}
             >
-              Cancel Transaction
+              Cancel transaction
             </button>
           </div>
 

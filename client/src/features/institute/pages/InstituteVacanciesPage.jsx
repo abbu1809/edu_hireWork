@@ -1,20 +1,31 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Briefcase, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useDeleteVacancy, useMyVacancies } from "@/features/vacancies/hooks/useVacancies";
+import {
+  useDeleteVacancy,
+  useMyVacancies,
+} from "@/features/vacancies/hooks/useVacancies";
 import VacancyFormModal from "@/features/vacancies/components/VacancyFormModal";
 import VacanciesTable from "../components/VacanciesTable";
 import ProfileCompletionCard from "@/shared/components/ProfileCompletionCard";
 import { DashboardHeader } from "@/shared/components/layout/DashboardLayout";
-import EmptyState from "@/shared/components/EmptyState";
+import { SectionHead } from "@/shared/components/ui/Rail";
+import {
+  ApplicantsByVacancyCard,
+  PipelineSummaryCard,
+} from "../components/InstituteRail";
 import QueryState from "@/shared/components/QueryState";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { notify } from "@/shared/utils/notify";
 import { useConfirm } from "@/shared/components/ConfirmDialog";
+import { usePaged } from "@/shared/hooks/useListWindow";
+import Pager from "@/shared/components/ui/Pager";
+import { useListFilter } from "@/shared/hooks/useListFilter";
+import ListToolbar, { NoMatches, humanize } from "@/shared/components/ui/ListToolbar";
 
 export default function InstituteVacanciesPage() {
-  useDocumentTitle("My Vacancies");
+  useDocumentTitle("Vacancies");
   const { currentUser } = useAuth();
   const [params, setParams] = useSearchParams();
   const query = useMyVacancies();
@@ -31,6 +42,8 @@ export default function InstituteVacanciesPage() {
   }, [params, setParams]);
 
   const vacancies = query.data || [];
+  const vacFilter = useListFilter(vacancies, { search: (v) => [v.title, v.city, v.subject].join(" "), fields: { status: (v) => v.status, subject: (v) => v.subject } });
+  const vacancyPage = usePaged(vacFilter.filtered, 15, vacFilter.key);
 
   const handleDelete = async (v) => {
     const ok = await confirm({
@@ -41,19 +54,19 @@ export default function InstituteVacanciesPage() {
     });
     if (!ok) return;
     remove.mutate(v.id, {
-      onSuccess: () => notify.info("Vacancy removed."),
-      onError: (error) => notify.apiError(error, "Failed to delete vacancy."),
+      onSuccess: () => notify.info("Vacancy removed"),
+      onError: (error) => notify.apiError(error, "Failed to delete vacancy"),
     });
   };
 
   return (
     <div>
       <DashboardHeader
-        title="My Job Vacancies"
-        subtitle="Manage active requirements and review applicant count"
+        title="Vacancies"
+        subtitle="Open and closed roles with their applicants. Click a status to open or close a vacancy."
         actions={
           <button className="btn btn-primary" onClick={() => setEditing("new")}>
-            <Plus size={16} /> Post New Vacancy
+            <Plus size={16} /> New vacancy
           </button>
         }
       />
@@ -67,32 +80,55 @@ export default function InstituteVacanciesPage() {
         />
       )}
 
-      <QueryState query={query} loadingLabel="Loading vacancies...">
-        {vacancies.length === 0 ? (
-          <EmptyState
-            icon={Briefcase}
-            title="No Job Postings Found"
-            action={
-              <button className="btn btn-primary" onClick={() => setEditing("new")}>
-                Create First Vacancy
-              </button>
-            }
-          >
-            List teaching vacancies for IIT-JEE, NEET, or School faculties to begin receiving candidates.
-          </EmptyState>
-        ) : (
-          <VacanciesTable
-            vacancies={vacancies}
-            showUrgency
-            onEdit={setEditing}
-            onDelete={handleDelete}
-            deletingId={remove.isPending ? remove.variables : null}
-          />
-        )}
-      </QueryState>
+      <div className="dash-rows">
+        <div className="dash-cell">
+          <div>
+            <SectionHead
+              title={`All vacancies${vacancies.length ? ` · ${vacancies.length}` : ""}`}
+            />
+            <QueryState query={query} loadingLabel="Loading vacancies">
+              <ListToolbar filter={vacFilter} placeholder="Search vacancies" label="vacancies" selects={[{ key: "status", label: "Statuses" }, { key: "subject", label: "Subjects" }]} />
+              <NoMatches filter={vacFilter} />
+              {vacancies.length === 0 ? (
+                <div className="empty-state-card">
+                  <h3>No vacancies posted yet</h3>
+                  <p>
+                    Post a subject requirement to start receiving applications
+                    from verified faculty.
+                  </p>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setEditing("new")}
+                  >
+                    <Plus size={14} /> New vacancy
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <VacanciesTable
+                    vacancies={vacancyPage.slice}
+                    onEdit={setEditing}
+                    onDelete={handleDelete}
+                    deletingId={remove.isPending ? remove.variables : null}
+                  />
+                  <Pager {...vacancyPage} label="vacancies" />
+                </>
+              )}
+            </QueryState>
+          </div>
+        </div>
+        <div className="dash-cell">
+          <ApplicantsByVacancyCard />
+          <PipelineSummaryCard />
+        </div>
+      </div>
 
       {editing && (
-        <VacancyFormModal vacancy={editing === "new" ? null : editing} defaultCity={currentUser?.city} onClose={() => setEditing(null)} />
+        <VacancyFormModal
+          vacancy={editing === "new" ? null : editing}
+          defaultCity={currentUser?.city}
+          onClose={() => setEditing(null)}
+        />
       )}
     </div>
   );

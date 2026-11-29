@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { useDispatch } from "react-redux";
-import { LogOut, Menu, X, Bell, Briefcase, Home, Users, BookOpen, Info, Mail, LayoutDashboard } from "lucide-react";
+import { Bell, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { logoutUser } from "@/features/auth/store/authSlice";
 import { useNotifications } from "@/features/notifications/hooks/useNotifications";
@@ -11,307 +10,184 @@ import { queryClient } from "@/app/queryClient";
 import { notify } from "@/shared/utils/notify";
 import { homePathForRole, initialOf } from "@/shared/utils/format";
 
-const PUBLIC_LINKS = [
-  { to: "/", label: "Home", end: true, icon: Home },
-  { to: "/careers", label: "Careers", icon: Briefcase },
-  { to: "/faculty", label: "Find Faculty", icon: Users },
-  { to: "/content-hub", label: "Content Hub", icon: BookOpen },
-  { to: "/about", label: "About Us", icon: Info },
-  { to: "/contact", label: "Contact", icon: Mail },
+const LINKS = [
+  { to: "/careers", label: "Jobs" },
+  { to: "/faculty", label: "Faculty" },
+  { to: "/content-hub", label: "Content hub" },
+  { to: "/about", label: "About" },
+  { to: "/contact", label: "Contact" },
 ];
 
-const PORTAL_LABELS = { teacher: "Teacher Portal", institute: "Institute Portal", admin: "Admin Command" };
+/** The FacultyKart "FK" mark (transparent PNG). */
+export function BrandLogo({ size = 28 }) {
+  return <img src="/logo.png" alt="" aria-hidden="true" className="brand-logo" style={{ height: size, width: "auto" }} decoding="async" />;
+}
+
+export function BrandMark({ to = "/" }) {
+  return (
+    <Link to={to} className="brand-mark" aria-label="FacultyKart home">
+      <BrandLogo />
+      <span className="brand-word">FacultyKart</span>
+    </Link>
+  );
+}
 
 export default function Navbar() {
   const { currentUser, role } = useAuth();
   const { data: notifications } = useNotifications();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const dropdownRef = useRef(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const unreadCount = notifications?.unread || 0;
+  const unread = notifications?.unread || 0;
   const dashboardPath = homePathForRole(role);
-
-  // Close menus on navigation.
-  useEffect(() => {
-    setMobileMenuOpen(false);
-    setUserDropdownOpen(false);
-  }, [location.pathname]);
+  const links = LINKS;
 
   useEffect(() => {
-    if (!mobileMenuOpen) return undefined;
+    const open = () => setNotifOpen(true);
+    window.addEventListener("fk:open-notifications", open);
+    return () => window.removeEventListener("fk:open-notifications", open);
+  }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+    setUserOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e) => e.key === "Escape" && setMobileMenuOpen(false);
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
     document.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKey);
     };
-  }, [mobileMenuOpen]);
+  }, [menuOpen]);
 
   useEffect(() => {
-    if (!userDropdownOpen) return undefined;
-    const onClick = (e) => dropdownRef.current && !dropdownRef.current.contains(e.target) && setUserDropdownOpen(false);
+    if (!userOpen) return undefined;
+    const onClick = (e) => dropdownRef.current && !dropdownRef.current.contains(e.target) && setUserOpen(false);
+    const onKey = (e) => e.key === "Escape" && setUserOpen(false);
     document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [userDropdownOpen]);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [userOpen]);
 
   const handleLogout = async () => {
-    setUserDropdownOpen(false);
-    setMobileMenuOpen(false);
+    setUserOpen(false);
+    setMenuOpen(false);
     await dispatch(logoutUser());
     queryClient.clear();
-    notify.info("You have been logged out.");
+    notify.info("Signed out");
     navigate("/");
   };
 
+  // Query-string links (role sign-up) are never "active"; path links match by prefix.
+  const linkClass = (to) => ({ isActive }) => `site-nav-link${isActive && !to.includes("?") ? " active" : ""}`;
+
   return (
-    <header className="global-nav">
-      <div className="nav-container">
-        {/* Brand Wordmark & Logo */}
-        <Link to="/" className="brand-logo-link" onClick={() => setMobileMenuOpen(false)}>
-          <img src="/logo.png" alt="FacultyKart" className="brand-logo-img" />
-          <div className="brand-name">
-            Faculty<span>Kart</span>
-          </div>
-        </Link>
+    <div className="site-nav-wrap">
+      {/* Outside the header: its backdrop-filter would otherwise trap a fixed overlay inside it. */}
+      {menuOpen && <div className="site-nav-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      <header className="site-nav">
+        <div className="site-nav-bar">
+          <BrandMark />
 
-        {/* Desktop Links */}
-        <nav className="nav-menu-links max-[1100px]:!hidden" aria-label="Main">
-          {PUBLIC_LINKS.map((link) => (
-            <NavLink key={link.to} to={link.to} end={link.end} className="nav-link-item">
-              {link.label}
-            </NavLink>
-          ))}
-          {currentUser && PORTAL_LABELS[role] && (
-            <NavLink to={dashboardPath} className="nav-link-item">
-              {PORTAL_LABELS[role]}
-            </NavLink>
-          )}
-        </nav>
+          <nav className="site-nav-links" aria-label="Main">
+            {links.map((l) => (
+              <NavLink key={l.to} to={l.to} className={linkClass(l.to)}>
+                {l.label}
+              </NavLink>
+            ))}
+          </nav>
 
-        {/* Action Buttons & Profile */}
-        <div className="nav-actions">
           {currentUser ? (
-            <div ref={dropdownRef} style={{ display: "flex", alignItems: "center", gap: "0.75rem", position: "relative" }}>
-              {/* Notification Bell (opens side-mounted drawer) */}
+            <div className="site-nav-actions" ref={dropdownRef} style={{ position: "relative" }}>
               <button
                 type="button"
                 className="btn-icon"
-                style={{ background: "var(--color-canvas-warm)", border: "none", cursor: "pointer", position: "relative" }}
-                onClick={() => {
-                  setUserDropdownOpen(false);
-                  setNotifDrawerOpen(true);
-                }}
-                title="Notifications"
-                aria-label={`Notifications${unreadCount ? ` (${unreadCount} unread)` : ""}`}
-                aria-expanded={notifDrawerOpen}
+                style={{ position: "relative" }}
+                onClick={() => setNotifOpen(true)}
+                aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
               >
-                <Bell size={18} color="var(--color-brand-house)" />
-                {unreadCount > 0 && (
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: "2px",
-                      right: "2px",
-                      background: "var(--color-error)",
-                      color: "#fff",
-                      fontSize: "0.65rem",
-                      fontWeight: "700",
-                      minWidth: "16px",
-                      height: "16px",
-                      borderRadius: "50%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {unreadCount > 9 ? "9+" : unreadCount}
-                  </span>
-                )}
+                <Bell size={18} />
+                {unread > 0 && <span className="icon-dot" aria-hidden="true" />}
               </button>
-
-              {/* User Avatar & Menu Pill */}
-              <button
-                className="btn btn-outline"
-                style={{ padding: "6px 14px", display: "flex", alignItems: "center", gap: "0.5rem" }}
-                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                aria-expanded={userDropdownOpen}
-                aria-haspopup="menu"
-              >
-                <div
-                  style={{
-                    width: "24px",
-                    height: "24px",
-                    borderRadius: "50%",
-                    background: "var(--color-brand-accent)",
-                    color: "#fff",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "0.75rem",
-                    fontWeight: "700",
-                  }}
-                >
-                  {initialOf(currentUser.name)}
-                </div>
-                <span
-                  className="max-[480px]:hidden"
-                  style={{ maxWidth: "100px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                >
+              <button type="button" className="user-menu-btn" onClick={() => setUserOpen((o) => !o)} aria-expanded={userOpen} aria-haspopup="menu" aria-label="Account menu">
+                <span className="avatar-xs">{initialOf(currentUser.name)}</span>
+                <span className="user-menu-name" style={{ maxWidth: 110, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {currentUser.name || currentUser.email?.split("@")[0]}
                 </span>
               </button>
-
-              {/* Dropdown Menu */}
-              {userDropdownOpen && (
-                <div
-                  role="menu"
-                  style={{
-                    position: "absolute",
-                    top: "115%",
-                    right: 0,
-                    width: "220px",
-                    background: "var(--color-surface-white)",
-                    borderRadius: "var(--radius-card)",
-                    boxShadow: "var(--shadow-modal)",
-                    border: "1px solid rgba(0,0,0,0.08)",
-                    padding: "0.75rem",
-                    zIndex: 200,
-                  }}
-                >
-                  <div style={{ padding: "0.5rem 0.75rem", borderBottom: "1px solid var(--color-canvas-ceramic)", marginBottom: "0.5rem" }}>
-                    <p style={{ fontWeight: "700", fontSize: "0.9rem", color: "var(--text-primary)" }}>{currentUser.name}</p>
-                    <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", wordBreak: "break-all" }}>{currentUser.email}</p>
-                    <span className="badge badge-role" style={{ marginTop: "0.35rem" }}>
-                      {role.toUpperCase()}
-                    </span>
+              {userOpen && (
+                <div className="dropdown" role="menu">
+                  <div className="dropdown-head">
+                    <div style={{ fontSize: 13.5, fontWeight: 500 }}>{currentUser.name}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-muted)", wordBreak: "break-all" }}>{currentUser.email}</div>
                   </div>
-
-                  <Link
-                    to={dashboardPath}
-                    role="menuitem"
-                    style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 0.75rem", fontSize: "0.88rem", fontWeight: "600", borderRadius: "8px" }}
-                  >
-                    <Briefcase size={16} /> My Dashboard
+                  <Link to={dashboardPath} role="menuitem" className="dropdown-item">
+                    <LayoutDashboard size={16} /> Dashboard
                   </Link>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      setNotifDrawerOpen(true);
-                    }}
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                      padding: "0.5rem 0.75rem",
-                      fontSize: "0.88rem",
-                      fontWeight: "600",
-                      borderRadius: "8px",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      color: "inherit",
-                    }}
-                  >
-                    <Bell size={16} /> Notifications {unreadCount > 0 && `(${unreadCount})`}
+                  <button type="button" role="menuitem" className="dropdown-item" onClick={() => { setUserOpen(false); setNotifOpen(true); }}>
+                    <Bell size={16} /> Notifications {unread > 0 && <span className="mono" style={{ marginLeft: "auto", fontSize: 11, color: "var(--text-faint)" }}>{unread}</span>}
                   </button>
-
-                  <button
-                    role="menuitem"
-                    onClick={handleLogout}
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                      padding: "0.5rem 0.75rem",
-                      fontSize: "0.88rem",
-                      fontWeight: "600",
-                      borderRadius: "8px",
-                      background: "none",
-                      border: "none",
-                      color: "var(--color-error)",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      marginTop: "0.25rem",
-                    }}
-                  >
-                    <LogOut size={16} /> Sign Out
+                  <button type="button" role="menuitem" className="dropdown-item is-danger" onClick={handleLogout}>
+                    <LogOut size={16} /> Log out
                   </button>
                 </div>
               )}
+              <button className="menu-btn" onClick={() => setMenuOpen((o) => !o)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-menu">
+                {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
             </div>
           ) : (
-            <div className="max-[640px]:!hidden" style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-              <Link to="/auth?mode=login" className="btn btn-dark-outline">
-                Sign in
-              </Link>
-              <Link to="/auth?mode=signup" className="btn btn-black">
-                Join now
-              </Link>
-            </div>
+            <>
+              <div className="site-nav-actions desktop-only">
+                <Link to="/auth?mode=login" className="link-quiet">Log in</Link>
+                <Link to="/auth?mode=signup" className="site-nav-cta">Get started</Link>
+              </div>
+              <span style={{ flex: 1 }} className="min-[900px]:hidden" />
+              <button className="menu-btn" onClick={() => setMenuOpen((o) => !o)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="mobile-menu">
+                {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            </>
           )}
-
-          {/* Mobile Hamburger Button (shown when the desktop links are hidden) */}
-          <button
-            className="btn-icon hidden max-[1100px]:!flex"
-            style={{ background: "none", border: "none", cursor: "pointer" }}
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-drawer"
-          >
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
         </div>
-      </div>
 
-      {/* Mobile drawer — portalled to <body>: the header's backdrop-filter would
-          otherwise become the containing block and clip this fixed panel. */}
-      {mobileMenuOpen &&
-        createPortal(
-        <nav id="mobile-drawer" className="mobile-drawer" aria-label="Mobile">
-          {PUBLIC_LINKS.map(({ to, label, end, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link-item">
-              <Icon size={19} aria-hidden="true" /> {label}
-            </NavLink>
-          ))}
-          {currentUser && PORTAL_LABELS[role] && (
-            <NavLink to={dashboardPath} className="nav-link-item">
-              <LayoutDashboard size={19} aria-hidden="true" /> {PORTAL_LABELS[role]}
-            </NavLink>
-          )}
-
-          {currentUser ? (
-            <Link to={dashboardPath} className="btn btn-primary" style={{ marginTop: "1rem" }}>
-              Go to Dashboard
-            </Link>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "1rem" }}>
-              <Link to="/auth?mode=login" className="btn btn-outline">
-                Sign in
-              </Link>
-              <Link to="/auth?mode=signup" className="btn btn-primary">
-                Join now
-              </Link>
+        {menuOpen && (
+          <nav id="mobile-menu" className="site-nav-drawer" aria-label="Mobile">
+            {links.map((l) => (
+              <NavLink key={l.to} to={l.to} className={({ isActive }) => `drawer-link${isActive && !l.to.includes("?") ? " active" : ""}`}>
+                {l.label}
+              </NavLink>
+            ))}
+            <div className="drawer-actions">
+              {currentUser ? (
+                <>
+                  <button type="button" onClick={handleLogout}>Log out</button>
+                  <Link to={dashboardPath} className="is-dark">Dashboard</Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/auth?mode=login">Log in</Link>
+                  <Link to="/auth?mode=signup" className="is-dark">Get started</Link>
+                </>
+              )}
             </div>
-          )}
-        </nav>,
-          document.body
+          </nav>
         )}
+      </header>
 
-      {currentUser && <NotificationDrawer open={notifDrawerOpen} onClose={() => setNotifDrawerOpen(false)} />}
-    </header>
+      {currentUser && <NotificationDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />}
+    </div>
   );
 }

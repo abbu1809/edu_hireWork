@@ -1,5 +1,5 @@
 import { config } from "../config/env.js";
-import { serviceDb, createAnonClient } from "../config/supabase.js";
+import { serviceDb, createAnonClient, createPkceClient } from "../config/supabase.js";
 import { ApiError, unwrap } from "../utils/ApiError.js";
 import { normalizeEmail, normalizePhone } from "../utils/normalize.js";
 import { calculateProfileCompletion, calculateInstituteProfileCompletion } from "../utils/profileCompletion.js";
@@ -202,18 +202,30 @@ export const AuthService = {
     }
   },
 
-  /** Returns the Google consent URL. The browser comes back to /auth/callback with tokens. */
-  async getGoogleAuthUrl({ role, intent, popup = false, origin = "" }) {
+  /**
+   * Returns the Google consent URL (PKCE). Google/Supabase send the browser back
+   * to /auth/callback with a one-time `code` — never tokens in the URL. The code
+   * verifier is returned so the controller can keep it in an httpOnly cookie.
+   */
+  async getGoogleAuthUrl({ role, intent, origin = "" }) {
     const params = new URLSearchParams();
     if (role && SELF_SERVICE_ROLES.includes(role)) params.set("role", role);
     if (intent) params.set("intent", intent);
-    if (popup) params.set("popup", "1");
 
-    const baseClientUrl =
-      origin && config.clientUrls.includes(origin) ? origin : config.clientUrl;
+    // Sending the browser to a different origin would lose the PKCE cookie, so refuse instead.
+    if (origin && !config.clientUrls.includes(origin)) {
+      throw ApiError.badRequest(`Google sign-in is not enabled for ${origin}. Add it to CLIENT_URL on the server.`);
+    }
+    const baseClientUrl = origin || config.clientUrl;
     const redirectTo = `${baseClientUrl}/auth/callback${params.toString() ? `?${params}` : ""}`;
 
-    const { data, error } = await createAnonClient().auth.signInWithOAuth({
+    const store = new Map();
+    const storage = {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => void store.set(key, value),
+      removeItem: (key) => void store.delete(key),
+    };
+    const { data, error } = await createPkceClient(storage).auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo,
@@ -222,7 +234,33 @@ export const AuthService = {
       },
     });
     if (error || !data?.url) throw ApiError.badRequest(error?.message || "Google sign-in is not available.");
-    return data.url;
+    // auth-js also writes per-flow slot keys (`…-flow-<id>-code-verifier`) and an index; a server-side
+    // exchange has no flow id, so it reads the fixed `<storageKey>-code-verifier` key — keep exactly that one.
+    const verifier = [...store.entries()].find(([key]) => key.endsWith("-code-verifier") && !key.includes("-flow-") && !key.includes("-flows-"));
+    if (!verifier) throw ApiError.unavailable("Google sign-in is not available right now.");
+    return { url: data.url, verifier: JSON.stringify(verifier) };
+  },
+
+  /** Exchanges the one-time Google `code` (with the verifier from the httpOnly cookie) for a Supabase session. */
+  async exchangeOAuthCode({ code, verifier }) {
+    let entry = null;
+    try {
+      entry = JSON.parse(verifier || "null");
+    } catch {
+      entry = null;
+    }
+    if (!code || !Array.isArray(entry) || entry.length !== 2) {
+      throw ApiError.badRequest("Google sign-in expired or was started in another browser. Please try again.");
+    }
+    const store = new Map([entry]);
+    const storage = {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => void store.set(key, value),
+      removeItem: (key) => void store.delete(key),
+    };
+    const { data, error } = await createPkceClient(storage).auth.exchangeCodeForSession(String(code));
+    if (error || !data?.session) throw ApiError.unauthorized(error?.message || "Google sign-in could not be completed. Please try again.");
+    return toSession(data.session);
   },
 
   /**

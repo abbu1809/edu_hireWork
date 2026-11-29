@@ -28,6 +28,9 @@ export const InterviewController = {
     // The browser sends scheduledAt in ISO form so the teacher's local time is preserved.
     const scheduledAt = req.body.scheduledAt ? new Date(req.body.scheduledAt) : new Date(`${date}T${time || "00:00"}`);
     if (Number.isNaN(scheduledAt.getTime())) throw ApiError.badRequest("Please enter a valid demo date and time.");
+    if (meetingLink && !/^https:\/\/\S+$/i.test(String(meetingLink).trim())) {
+      throw ApiError.badRequest("The meeting link must be a full https:// address.");
+    }
 
     const interview = await InterviewModel.create(req.db, {
       application_id: application.id,

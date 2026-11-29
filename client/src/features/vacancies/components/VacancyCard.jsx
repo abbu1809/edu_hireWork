@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Link } from "react-router";
-import { Building, MapPin, Flame, Star, IndianRupee, Clock } from "lucide-react";
+import { Building, MapPin, IndianRupee, Clock } from "lucide-react";
 import { formatDate } from "@/shared/utils/format";
 
 /** Vacancy card. `action` is the button/link at the bottom. */
@@ -14,30 +14,26 @@ function VacancyCard({ vacancy, action, linkTitle = true }) {
   );
 
   return (
-    <article className="card card-lift" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1.1rem" }}>
+    <article className="card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1rem" }}>
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem", gap: "0.5rem", flexWrap: "wrap" }}>
-          <span className="badge badge-role">{vacancy.subject || "All Subjects"}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", gap: "0.5rem", flexWrap: "wrap" }}>
+          <span className="badge badge-role">{vacancy.subject || "All subjects"}</span>
           {vacancy.urgency === "Urgent" && (
-            <span className="badge badge-rejected">
-              <Flame size={13} aria-hidden="true" /> Urgent
-            </span>
+            <span className="vacancy-flag" data-level="urgent">Urgent</span>
           )}
           {vacancy.urgency === "High" && (
-            <span className="badge badge-gold">
-              <Star size={13} aria-hidden="true" /> High Priority
-            </span>
+            <span className="vacancy-flag">High priority</span>
           )}
         </div>
 
-        <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-brand-house)", marginBottom: "0.5rem", lineHeight: 1.35 }}>{title}</h3>
+        <h3 style={{ fontSize: "1.1rem", fontWeight: 500, color: "var(--text-primary)", marginBottom: "0.5rem", lineHeight: 1.35 }}>{title}</h3>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.35rem 0.9rem", color: "var(--text-secondary)", fontSize: "0.87rem", marginBottom: "1rem", flexWrap: "wrap" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.25rem 1rem", color: "var(--text-secondary)", fontSize: "0.87rem", marginBottom: "1rem", flexWrap: "wrap" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", minWidth: 0 }}>
             <Building size={15} aria-hidden="true" style={{ flexShrink: 0 }} /> {vacancy.institute_name}
           </span>
           {vacancy.city && (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               <MapPin size={15} aria-hidden="true" /> {vacancy.city}
             </span>
           )}
@@ -45,19 +41,19 @@ function VacancyCard({ vacancy, action, linkTitle = true }) {
 
         <dl className="info-panel">
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <IndianRupee size={15} color="var(--color-brand-accent)" aria-hidden="true" />
+            <IndianRupee size={16} color="var(--text-muted)" aria-hidden="true" />
             <dt className="sr-only">Salary package</dt>
-            <dd style={{ margin: 0, fontWeight: 600 }}>{vacancy.salary_range || "Negotiable"}</dd>
+            <dd style={{ margin: 0, fontWeight: 500 }}>{vacancy.salary_range || "Negotiable"}</dd>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Clock size={15} color="var(--color-brand-accent)" aria-hidden="true" />
+            <Clock size={16} color="var(--text-muted)" aria-hidden="true" />
             <dt className="sr-only">Minimum experience</dt>
             <dd style={{ margin: 0 }}>{vacancy.min_experience ? `${vacancy.min_experience} experience` : "Experience not specified"}</dd>
           </div>
         </dl>
 
         {vacancy.created_at && (
-          <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginTop: "0.65rem" }}>Posted {formatDate(vacancy.created_at)}</div>
+          <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginTop: "0.75rem" }}>Posted {formatDate(vacancy.created_at)}</div>
         )}
       </div>
 

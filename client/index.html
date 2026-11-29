@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FacultyKart | India's #1 Faculty Hiring Platform for JEE, NEET & Schools</title>
+  <title>FacultyKart | JEE, NEET & School Faculty Hiring</title>
   
   <!-- Primary Meta Tags -->
-  <meta name="title" content="FacultyKart | India's #1 Faculty Hiring Platform for JEE, NEET & Schools" />
-  <meta name="description" content="FacultyKart connects coaching institutes, colleges, and schools across Kota, Delhi NCR, Bangalore & nationwide with 100% KYC-verified IIT-JEE, NEET, and K-12 teaching faculties. Whiteboard demo rounds, ATS pipeline, and direct hiring." />
+  <meta name="description" content="Find teaching jobs and hire verified faculty for IIT-JEE, NEET, Foundation and K-12. Institutes post vacancies and run demo lectures; teachers apply in one place." />
   <meta name="keywords" content="faculty hiring, teacher recruitment, IIT JEE faculty jobs, NEET physics faculty, Kota coaching teachers, Delhi NCR teaching vacancies, coaching institute hiring, school teacher jobs India, FacultyKart" />
   <meta name="author" content="FacultyKart" />
   <meta name="theme-color" content="#006241" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://facultykart.in/" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -22,17 +22,19 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://facultykart.in/" />
   <meta property="og:site_name" content="FacultyKart" />
-  <meta property="og:title" content="FacultyKart | India's #1 Faculty Hiring Platform for JEE, NEET & Schools" />
-  <meta property="og:description" content="India's premier marketplace for hiring verified faculty for IIT-JEE, NEET, Foundation, and K-12 schools. Post vacancies, review whiteboard demo lectures, and connect with top coaching educators." />
+  <meta property="og:title" content="FacultyKart | JEE, NEET & School Faculty Hiring" />
+  <meta property="og:description" content="Find teaching jobs and hire verified faculty for IIT-JEE, NEET, Foundation and K-12. Institutes post vacancies and run demo lectures; teachers apply in one place." />
   <meta property="og:image" content="https://facultykart.in/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="FacultyKart: Empowering educators. Strengthening institutions. Verified IIT-JEE, NEET, Foundation and K-12 faculty." />
   <meta property="og:locale" content="en_IN" />
 
   <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://facultykart.in/" />
-  <meta property="twitter:title" content="FacultyKart | India's #1 Faculty Hiring Platform for JEE, NEET & Schools" />
-  <meta property="twitter:description" content="India's premier marketplace for hiring verified faculty for IIT-JEE, NEET, Foundation, and K-12 schools. Post vacancies, review whiteboard demo lectures, and connect with top coaching educators." />
-  <meta property="twitter:image" content="https://facultykart.in/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FacultyKart | JEE, NEET & School Faculty Hiring" />
+  <meta name="twitter:description" content="Find teaching jobs and hire verified faculty for IIT-JEE, NEET, Foundation and K-12. Institutes post vacancies and run demo lectures; teachers apply in one place." />
+  <meta name="twitter:image" content="https://facultykart.in/og-image.jpg" />
 
   <!-- Structured Data JSON-LD (Search & Answer Engine Optimization) -->
   <script type="application/ld+json">
@@ -48,7 +50,6 @@
         "logo": "https://facultykart.in/logo.png",
         "image": "https://facultykart.in/og-image.jpg",
         "email": "support@facultykart.in",
-        "telephone": "+91-9876543210",
         "areaServed": {
           "@type": "Country",
           "name": "India"
@@ -79,24 +80,37 @@
   </script>
 
   <!-- Google Fonts: Inter (UI) + Lora italic (hero accent only) -->
+  <link rel="preload" as="image" href="/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* Opening screen styles inlined so the first paint is never blank (mirrors .boot-splash in index.css). */
+    .boot-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:#FAFAFA}
+    .boot-splash-logo{height:44px;width:auto}
+    .boot-splash-bar{position:relative;width:120px;height:3px;border-radius:999px;background:#E4E4E7;overflow:hidden}
+    .boot-splash-bar>span{position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:inherit;background:#006241;animation:bootSlide 1.1s ease-in-out infinite}
+    @keyframes bootSlide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+    @media (prefers-reduced-motion:reduce){.boot-splash-bar>span{animation:none}}
+  </style>
 </head>
 <body>
   <div id="root">
-    <!-- Server/Pre-rendered Semantic Shell for Search Engines & AI Crawlers -->
+    <!-- First-paint opening screen; React replaces it with the same splash until the session check finishes. -->
+    <div class="boot-splash" role="status" aria-label="Loading FacultyKart">
+      <img src="/logo.png" alt="" class="boot-splash-logo" />
+      <span class="boot-splash-bar"><span></span></span>
+    </div>
     <noscript>
       <header>
-        <h1>FacultyKart — Premier JEE, NEET & School Faculty Recruitment Platform</h1>
-        <p>Connecting premier coaching institutions and schools across Kota, Delhi NCR, Bangalore, Hyderabad and across India with verified subject faculties.</p>
+        <h1>FacultyKart: teaching jobs and verified faculty for JEE, NEET and schools</h1>
+        <p>Institutes post vacancies and run demo lectures. Teachers apply and track every application in one place.</p>
         <nav>
-          <a href="/careers">Browse Coaching Vacancies</a> |
-          <a href="/faculty">Verified Faculty Directory</a> |
-          <a href="/auth?mode=signup&amp;role=institute">Hire Faculty</a> |
-          <a href="/auth?mode=signup&amp;role=teacher">Teacher Registration</a> |
-          <a href="/about">About Us</a> |
-          <a href="/contact">Contact Support</a>
+          <a href="/careers">Jobs</a> |
+          <a href="/faculty">Faculty</a> |
+          <a href="/content-hub">Content hub</a> |
+          <a href="/about">About</a> |
+          <a href="/contact">Contact</a>
         </nav>
       </header>
     </noscript>

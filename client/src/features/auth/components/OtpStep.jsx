@@ -76,7 +76,7 @@ function CodeInput({ value, onChange, disabled, onComplete }) {
             padding: 0,
             textAlign: "center",
             fontSize: "1.4rem",
-            fontWeight: 700,
+            fontWeight: 600,
             letterSpacing: 0,
           }}
         />
@@ -115,10 +115,10 @@ export default function OtpStep({ email, onVerify, onResend, onBack, verifying, 
   return (
     <div>
       <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
-        <span className="icon-circle" style={{ width: 56, height: 56, marginBottom: "0.85rem" }}>
+        <span className="icon-circle" style={{ width: 56, height: 56, marginBottom: "0.75rem" }}>
           <MailCheck size={26} aria-hidden="true" />
         </span>
-        <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-brand-house)", marginBottom: "0.35rem" }}>Check your email</h2>
+        <h2 style={{ fontSize: "1.25rem", fontWeight: 600, color: "var(--text-primary)", marginBottom: "0.25rem" }}>Check your email</h2>
         <p style={{ color: "var(--text-secondary)", fontSize: "0.92rem" }}>
           We sent a 6-digit code to <strong style={{ color: "var(--text-primary)", wordBreak: "break-all" }}>{email}</strong>. Enter it below to create your account.
         </p>
@@ -133,7 +133,7 @@ export default function OtpStep({ email, onVerify, onResend, onBack, verifying, 
         <CodeInput value={code} onChange={setCode} disabled={verifying} onComplete={submit} />
 
         <button type="submit" className="btn btn-primary btn-lg" style={{ width: "100%", marginTop: "1.5rem" }} disabled={verifying || code.length !== LENGTH}>
-          {verifying ? "Verifying..." : "Verify & Create Account"}
+          {verifying ? "Verifying..." : "Verify & create account"}
         </button>
       </form>
 
@@ -141,7 +141,7 @@ export default function OtpStep({ email, onVerify, onResend, onBack, verifying, 
         <button
           type="button"
           onClick={onBack}
-          style={{ background: "none", border: "none", color: "var(--text-secondary)", fontSize: "0.86rem", fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
+          style={{ background: "none", border: "none", color: "var(--text-secondary)", fontSize: "0.86rem", fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
         >
           <ArrowLeft size={15} aria-hidden="true" /> Change details
         </button>
@@ -154,11 +154,11 @@ export default function OtpStep({ email, onVerify, onResend, onBack, verifying, 
             border: "none",
             color: countdown > 0 ? "var(--text-muted)" : "var(--color-brand-accent)",
             fontSize: "0.86rem",
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: countdown > 0 ? "default" : "pointer",
             display: "inline-flex",
             alignItems: "center",
-            gap: "0.35rem",
+            gap: "0.25rem",
           }}
           aria-live="polite"
         >

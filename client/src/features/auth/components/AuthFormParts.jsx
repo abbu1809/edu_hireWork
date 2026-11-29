@@ -37,8 +37,8 @@ export function PasswordInput({ id, value, onChange, autoComplete = "current-pas
 }
 
 const ROLE_CARDS = [
-  { id: "teacher", icon: GraduationCap, title: "Teacher / Faculty", hint: "Find coaching & school jobs" },
-  { id: "institute", icon: School, title: "Institute / School", hint: "Post vacancies & hire faculty" },
+  { id: "teacher", icon: GraduationCap, title: "Teacher / faculty", hint: "Find coaching & school jobs" },
+  { id: "institute", icon: School, title: "Institute / school", hint: "Post vacancies & hire faculty" },
 ];
 
 /** Teacher / Institute picker used by sign-up and by first-time Google sign-in. */
@@ -56,8 +56,8 @@ export function RoleSelector({ value, onChange }) {
             className="option-card"
             onClick={() => onChange(card.id)}
           >
-            <card.icon size={26} color="var(--color-brand-green)" aria-hidden="true" style={{ display: "block", margin: "0 auto 0.35rem" }} />
-            <div style={{ fontWeight: "700", fontSize: "0.95rem", color: "var(--text-primary)" }}>{card.title}</div>
+            <card.icon size={26} color="var(--color-brand-green)" aria-hidden="true" style={{ display: "block", margin: "0 auto 0.25rem" }} />
+            <div style={{ fontWeight: 600, fontSize: "0.95rem", color: "var(--text-primary)" }}>{card.title}</div>
             <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>{card.hint}</div>
           </button>
         );

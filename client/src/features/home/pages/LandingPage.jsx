@@ -1,433 +1,346 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import {
-  Search,
-  Briefcase,
-  ArrowRight,
-  Building,
-  GraduationCap,
-  ShieldCheck,
-  Star,
-  Video,
-  Lock,
-  BadgeCheck,
-  MapPin,
-  BookOpen,
-} from "lucide-react";
-import { useAuth } from "@/features/auth/hooks/useAuth";
-import { usePublicStats } from "@/features/site/hooks/useSite";
+import { Bookmark, BookmarkCheck, Check, Search } from "lucide-react";
 import { useActiveVacancies } from "@/features/vacancies/hooks/useVacancies";
-import { usePublicFaculty } from "@/features/faculty/hooks/useFaculty";
-import VacancyCard from "@/features/vacancies/components/VacancyCard";
-import TeacherCard from "@/features/faculty/components/TeacherCard";
-import EmptyState from "@/shared/components/EmptyState";
-import QueryState from "@/shared/components/QueryState";
-import Accordion from "@/shared/components/Accordion";
-import HeroIllustration from "@/shared/components/illustrations/HeroIllustration";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
+import SubjectAvatar from "@/shared/components/ui/SubjectAvatar";
+import { useSavedJobs } from "@/shared/hooks/useLocalSet";
 import { useSeo } from "@/shared/seo/useSeo";
-import { faqSchema, websiteSchema } from "@/shared/seo/schema";
-import { ACADEMIC_LEVELS } from "@/shared/constants/options";
-import { autoGrid, homePathForRole } from "@/shared/utils/format";
+import { websiteSchema } from "@/shared/seo/schema";
+import { SUBJECTS } from "@/shared/constants/options";
+import { TRACKS, timeAgo, vacancyTrack } from "@/shared/utils/subject";
 
-// Answer-first FAQ copy: also published as FAQPage structured data for answer engines.
-const FAQS = [
-  {
-    q: "What is FacultyKart?",
-    a: "FacultyKart is India's premier faculty-hiring platform that connects coaching institutes and schools with KYC-verified teachers for IIT-JEE, NEET, Foundation and K-12 roles. Institutes post vacancies and schedule demo lectures; teachers apply for free.",
-  },
-  {
-    q: "How does FacultyKart verify teacher credentials?",
-    a: "Our administrative team audits government ID proofs, university degrees, past teaching appointment letters, and conducts a preliminary video screening before awarding the Verified badge.",
-  },
-  {
-    q: "How do coaching institutes schedule demo lectures?",
-    a: "Institutes can shortlist candidate profiles and trigger an interview/demo request with date, time, and lecture topic. Both parties receive direct in-app schedules.",
-  },
-  {
-    q: "Is candidate contact information public?",
-    a: "No. In accordance with data privacy, personal mobile numbers and resumes are masked until an institute officially unlocks the candidate.",
-  },
-  {
-    q: "Are there any fees for teachers to register and apply?",
-    a: "Educator registration, profile creation, and job applications on FacultyKart are completely free for teachers.",
-  },
+const TRENDING = [
+  ["Physics · Kota", { subject: "Physics", city: "Kota" }],
+  ["NEET Chemistry", { subject: "Chemistry", level: "NEET" }],
+  ["JEE Maths", { subject: "Mathematics", level: "IIT-JEE" }],
+  ["Biology", { subject: "Biology" }],
 ];
 
-const PILLARS = [
-  {
-    icon: BadgeCheck,
-    title: "Verified, not just listed",
-    text: "ID, degree and experience documents are reviewed before a profile earns the Verified badge.",
-  },
-  {
-    icon: Video,
-    title: "Demo-first hiring",
-    text: "Shortlist applicants and schedule whiteboard demo lectures with date, time and meeting link.",
-  },
-  {
-    icon: Lock,
-    title: "Private by default",
-    text: "Phone numbers and resumes stay masked until an institute unlocks the candidate.",
-  },
+const MARQUEE = ["Kota", "Delhi NCR", "Bangalore", "Hyderabad", "Jaipur", "Pune", "Patna", "IIT-JEE Physics", "NEET Biology", "JEE Mathematics", "Organic Chemistry", "Foundation VIII–X"];
+
+// Illustrations of the product's pipeline board (not records).
+const BOARD = [
+  { name: "New", dot: "#A1A1AA", cards: [["Physics", "9 yrs · Kota"], ["Chemistry", "6 yrs · Delhi"]] },
+  { name: "Demo round", dot: "#F59E0B", cards: [["Biology", "4 yrs · Jaipur"], ["Maths", "11 yrs · Hyd"]] },
+  { name: "Interview", dot: "#3B82F6", cards: [["Foundation", "3 yrs · Blr"]] },
+  { name: "Offer", dot: "#10B981", cards: [["English", "7 yrs · Pune"]] },
 ];
 
-const STEPS = [
-  ["Post a vacancy", "Institutes publish subject, classes, salary and city in under two minutes."],
-  ["Teachers apply free", "Verified educators apply in one click; recruiters track them in the ATS."],
-  ["Run a demo lecture", "Schedule a whiteboard trial and share the meeting link instantly."],
-  ["Unlock & hire", "Unlock direct contact and resume, then make the offer."],
+const KYC = [
+  ["Government ID", "Verified", true],
+  ["Qualification", "Verified", true],
+  ["Demo lecture", "In review", false],
 ];
 
-const labelStyle = { fontSize: "0.76rem", textTransform: "uppercase", letterSpacing: "0.07em", color: "var(--text-secondary)" };
+const toQuery = (obj) => new URLSearchParams(Object.entries(obj).filter(([, v]) => v)).toString();
 
-function StatTile({ value, fallback, label, gold }) {
+function JobCard({ vacancy, saved, onToggle }) {
   return (
-    <div>
-      <div className="stat-value" style={gold ? { color: "var(--color-gold)" } : undefined}>
-        {typeof value === "number" && value > 0 ? `${value.toLocaleString("en-IN")}+` : fallback}
+    <article className="job-card">
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+        <SubjectAvatar subject={vacancy.subject} size={38} radius={10} />
+        <button type="button" className="save-btn" style={{ width: 34, height: 34 }} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save job"} onClick={onToggle}>
+          {saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+        </button>
       </div>
-      <div className="stat-label">{label}</div>
-    </div>
+      <Link to={`/careers/${vacancy.id}`} style={{ display: "flex", flexDirection: "column", gap: 4, color: "var(--text-primary)" }}>
+        <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{vacancy.institute_name}</span>
+        <span style={{ fontSize: 15.5, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.3 }}>{vacancy.title}</span>
+      </Link>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {vacancy.city && <span className="tag">{vacancy.city}</span>}
+        {vacancy.min_experience && <span className="tag">{vacancy.min_experience}</span>}
+        {vacancy.subject && <span className="tag">{vacancy.subject}</span>}
+      </div>
+      <div className="foot">
+        <span className="salary">{vacancy.salary_range || "Negotiable"}</span>
+        <span style={{ color: "var(--text-faint)" }}>{timeAgo(vacancy.created_at)}</span>
+      </div>
+    </article>
   );
 }
 
 export default function LandingPage() {
-  const { currentUser, role } = useAuth();
   const navigate = useNavigate();
+  const [track, setTrack] = useState("All");
+  const saved = useSavedJobs();
 
   useSeo({
-    title: "JEE, NEET & School Faculty Hiring in India",
+    title: "JEE, NEET & school faculty hiring in India",
     description:
-      "Hire KYC-verified IIT-JEE, NEET and school faculty or find coaching teaching jobs in Kota, Delhi NCR, Bangalore and across India. Demo lectures, ATS shortlists and direct offers.",
+      "Hire KYC-verified IIT-JEE, NEET, Foundation and K-12 faculty, or find your next teaching role. Watch a demo lecture before the first call.",
     path: "/",
-    jsonLd: [websiteSchema(), faqSchema(FAQS)],
+    jsonLd: [websiteSchema()],
   });
 
-  const [searchSubj, setSearchSubj] = useState("");
-  const [searchLevel, setSearchLevel] = useState("");
-  const [searchCity, setSearchCity] = useState("");
+  const query = useActiveVacancies({});
+  const vacancies = query.data || [];
+  const cities = useMemo(() => [...new Set(vacancies.map((v) => v.city).filter(Boolean))].sort(), [vacancies]);
+  const withTrack = useMemo(() => vacancies.map((v) => ({ ...v, track: vacancyTrack(v) })), [vacancies]);
+  const tracks = ["All", ...TRACKS].map((t) => ({ label: t, n: withTrack.filter((v) => t === "All" || v.track === t).length }));
+  const filtered = withTrack.filter((v) => track === "All" || v.track === track);
 
-  const subject = useDebouncedValue(searchSubj.trim());
-  const city = useDebouncedValue(searchCity.trim());
-
-  const { data: stats } = usePublicStats();
-  const vacanciesQuery = useActiveVacancies({ subject, city, level: searchLevel, limit: 6 });
-  const facultyQuery = usePublicFaculty({ subject, city, limit: 6 });
-
-  const vacancies = vacanciesQuery.data || [];
-  const teachers = facultyQuery.data || [];
-
-  const careersLink = `/careers?${new URLSearchParams(Object.entries({ subject, city, level: searchLevel }).filter(([, v]) => v)).toString()}`;
+  const search = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const qs = toQuery({ search: String(f.get("q") || "").trim(), city: f.get("city"), subject: f.get("subject") });
+    navigate(`/careers${qs ? `?${qs}` : ""}`);
+  };
 
   return (
-    <div>
-      {/* 1. Hero — cream canvas, 60/40 split on desktop */}
-      <section className="hero-warm-canvas" aria-labelledby="hero-title">
-        <div className="hero-split">
-          <div>
-            <div className="hero-badge">
-              <ShieldCheck size={16} aria-hidden="true" /> Verified Teacher-Institute Recruitment Platform
-            </div>
+    <div style={{ overflowX: "hidden" }}>
+      {/* Hero */}
+      <section className="home-hero" aria-labelledby="hero-title">
+        <div className="dot-grid" />
+        <div className="brand-glow" />
 
-            <h1 id="hero-title" className="hero-title">
-              Connect <span className="highlight-green">Premier Institutes</span> with <span className="highlight-green">Qualified Faculties</span>
-            </h1>
-
-            <p className="hero-subtitle">
-              FacultyKart is India's premier hiring mediator platform empowering coaching institutes, schools, and junior colleges across Kota, Delhi NCR, Bangalore, and across India to discover, screen, and recruit verified teaching talent.
-            </p>
-
-            <div className="hero-cta-row">
-              <Link to="/auth?mode=signup&role=teacher" className="btn btn-primary btn-lg">
-                <GraduationCap size={20} aria-hidden="true" /> Join as Teacher / Faculty
-              </Link>
-              <Link to="/auth?mode=signup&role=institute" className="btn btn-outline btn-lg">
-                <Building size={20} aria-hidden="true" /> Post Vacancy as Institute
-              </Link>
-            </div>
-
-            <div className="hero-trust">
-              <span>
-                <BadgeCheck size={16} aria-hidden="true" /> KYC-verified educators
-              </span>
-              <span>
-                <Video size={16} aria-hidden="true" /> Demo lecture scheduling
-              </span>
-              <span>
-                <Lock size={16} aria-hidden="true" /> Free for teachers
-              </span>
-            </div>
-          </div>
-
-          <div className="hero-visual">
-            <HeroIllustration />
-          </div>
-        </div>
-
-        {/* Search card */}
-        <form
-          className="card search-card"
-          role="search"
-          aria-label="Find teaching opportunities"
-          onSubmit={(e) => {
-            e.preventDefault();
-            document.getElementById("vacancies-section")?.scrollIntoView({ behavior: "smooth" });
-          }}
-        >
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))", gap: "1rem", alignItems: "flex-end" }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" htmlFor="hero-subject" style={labelStyle}>
-                Subject / Specialization
-              </label>
-              <div className="input-icon-wrap">
-                <BookOpen size={17} aria-hidden="true" />
-                <input
-                  id="hero-subject"
-                  type="text"
-                  className="input-field"
-                  placeholder="e.g. Physics, Chemistry, Maths"
-                  value={searchSubj}
-                  onChange={(e) => setSearchSubj(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" htmlFor="hero-level" style={labelStyle}>
-                Target Exam / Level
-              </label>
-              <select id="hero-level" className="input-select" value={searchLevel} onChange={(e) => setSearchLevel(e.target.value)}>
-                {ACADEMIC_LEVELS.map((level) => (
-                  <option key={level.value} value={level.value}>
-                    {level.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" htmlFor="hero-city" style={labelStyle}>
-                Location / City
-              </label>
-              <div className="input-icon-wrap">
-                <MapPin size={17} aria-hidden="true" />
-                <input
-                  id="hero-city"
-                  type="text"
-                  className="input-field"
-                  placeholder="e.g. Kota, Delhi NCR, Bangalore"
-                  value={searchCity}
-                  onChange={(e) => setSearchCity(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <button type="submit" className="btn btn-black" style={{ width: "100%", minHeight: "46px" }}>
-              <Search size={18} aria-hidden="true" /> Find Opportunities
-            </button>
-          </div>
-        </form>
-      </section>
-
-      {/* 2. Live metrics */}
-      <section className="stats-strip" aria-label="Platform statistics">
-        <div className="stats-strip-grid">
-          <StatTile value={stats?.teachers} fallback="Live" label="Registered Faculties" />
-          <StatTile value={stats?.institutes} fallback="Live" label="Partner Institutes" />
-          <StatTile value={stats?.vacancies} fallback="Active" label="Open Teaching Vacancies" />
-          <div>
-            <div className="stat-value" style={{ color: "var(--color-gold)" }}>
-              100%
-            </div>
-            <div className="stat-label">KYC & Background Verified</div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Vacancies */}
-      <section id="vacancies-section" className="section" aria-labelledby="vacancies-heading">
-        <div className="section-head-row">
-          <div>
-            <div className="badge badge-gold" style={{ marginBottom: "0.6rem" }}>
-              <Star size={13} aria-hidden="true" /> High Urgency Openings
-            </div>
-            <h2 id="vacancies-heading" className="serif-headline" style={{ fontSize: "clamp(1.6rem, 1.3rem + 1.2vw, 2rem)", color: "var(--color-brand-house)" }}>
-              Featured Coaching & School Vacancies
-            </h2>
-            <p style={{ color: "var(--text-secondary)", marginTop: "0.35rem" }}>Explore current requirements posted directly by verified institutions</p>
-          </div>
-
-          <Link to={careersLink} className="btn btn-outline">
-            View All Vacancies <ArrowRight size={16} aria-hidden="true" />
+        <div className="home-hero-copy">
+          <Link to="/faculty" className="announce-pill">
+            <span className="mini">Verified</span>
+            Every faculty profile is KYC-checked
+            <span className="arrow">→</span>
           </Link>
-        </div>
+          <h1 id="hero-title" className="gradient-title">
+            Empowering educators.
+            <br />
+            Strengthening institutions.
+          </h1>
+          <p className="lead">
+            Hire verified IIT-JEE, NEET, Foundation and K-12 faculty, or find your next teaching role. Watch a demo lecture before the first call.
+          </p>
 
-        <QueryState query={vacanciesQuery} loadingLabel="Loading vacancies...">
-          {vacancies.length === 0 ? (
-            <EmptyState
-              icon={Briefcase}
-              title="No Vacancies Available Currently"
-              action={
-                <Link to="/auth?mode=signup&role=institute" className="btn btn-primary">
-                  Post Your First Vacancy
-                </Link>
-              }
-            >
-              Are you an institute administrator or school principal looking for top faculties? Post your requirement today to receive verified applications.
-            </EmptyState>
-          ) : (
-            <div style={autoGrid("340px")}>
-              {vacancies.map((vac) => (
-                <VacancyCard
-                  key={vac.id}
-                  vacancy={vac}
-                  action={
-                    <button
-                      className="btn btn-primary"
-                      style={{ width: "100%" }}
-                      onClick={() => navigate(currentUser ? (role === "teacher" ? "/teacher/jobs" : `/careers/${vac.id}`) : "/auth?mode=signup&role=teacher")}
-                    >
-                      Apply for Vacancy
-                    </button>
-                  }
-                />
-              ))}
-            </div>
-          )}
-        </QueryState>
-      </section>
+          <form className="hero-search" onSubmit={search} role="search">
+            <label className="q">
+              <Search size={16} aria-hidden="true" />
+              <input name="q" placeholder="Search roles, subjects or institutes" aria-label="Search roles, subjects or institutes" />
+              <span className="kbd max-[520px]:hidden" aria-hidden="true">⌘K</span>
+            </label>
+            <label className="sel">
+              <span className="sr-only">City</span>
+              <select name="city" className="input-select" defaultValue="">
+                <option value="">All cities</option>
+                {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            <label className="sel">
+              <span className="sr-only">Subject</span>
+              <select name="subject" className="input-select" defaultValue="">
+                <option value="">All subjects</option>
+                {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            <button type="submit" className="btn btn-primary">Search</button>
+          </form>
 
-      {/* 4. Why FacultyKart — three pillars on white */}
-      <section style={{ background: "var(--color-surface-white)" }} aria-labelledby="pillars-heading">
-        <div className="section">
-          <div className="section-heading">
-            <h2 id="pillars-heading" className="serif-headline" style={{ fontSize: "clamp(1.6rem, 1.3rem + 1.2vw, 2rem)", color: "var(--color-brand-house)" }}>
-              Hiring that respects everyone's time
-            </h2>
-            <p>Built for Indian coaching institutes and schools — and the educators they want to hire.</p>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "1.5rem" }}>
-            {PILLARS.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="card" style={{ boxShadow: "none", background: "var(--color-canvas-warm)" }}>
-                <span className="icon-circle" style={{ marginBottom: "1rem" }}>
-                  <Icon size={22} aria-hidden="true" />
-                </span>
-                <h3 style={{ fontSize: "1.1rem", marginBottom: "0.4rem" }}>{title}</h3>
-                <p style={{ color: "var(--text-secondary)", fontSize: "0.94rem", lineHeight: 1.65 }}>{text}</p>
-              </div>
+          <div className="trending">
+            <span>Trending:</span>
+            {TRENDING.map(([label, q]) => (
+              <Link key={label} to={`/careers?${toQuery(q)}`}>{label}</Link>
             ))}
           </div>
         </div>
+
+        {/* Product preview: the live careers board */}
+        <div className="preview-frame">
+          <div className="preview-outer">
+            <div className="preview-window">
+              <div className="preview-chrome">
+                <span className="dot" /><span className="dot" /><span className="dot" />
+                <span className="url">facultykart.in/careers</span>
+              </div>
+              <div className="preview-body">
+                <div className="preview-side max-[899px]:!hidden">
+                  <span className="lbl">Track</span>
+                  {tracks.map((t) => (
+                    <button key={t.label} type="button" aria-pressed={track === t.label} onClick={() => setTrack(t.label)}>
+                      <span>{t.label}</span><span className="count">{t.n}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="preview-main">
+                  <div className="preview-toolbar">
+                    <div className="segmented" role="tablist" aria-label="Track">
+                      {tracks.map((t) => (
+                        <button key={t.label} type="button" role="tab" aria-selected={track === t.label} onClick={() => setTrack(t.label)}>{t.label}</button>
+                      ))}
+                    </div>
+                    <span className="live">{filtered.length} open</span>
+                  </div>
+                  {filtered.slice(0, 5).map((v) => (
+                    <Link key={v.id} to={`/careers/${v.id}`} className="preview-row">
+                      <SubjectAvatar subject={v.subject} size={36} radius={9} />
+                      <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+                        <span className="t">{v.title}</span>
+                        <span className="m">{[v.city, v.min_experience, v.type].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <span className="r">
+                        {v.urgency === "Urgent" && <span className="tag tag-red max-[520px]:!hidden">Urgent</span>}
+                        <span className="salary" style={{ fontSize: 12, color: "var(--text-tertiary)" }}>{v.salary_range}</span>
+                      </span>
+                    </Link>
+                  ))}
+                  {!query.isLoading && filtered.length === 0 && (
+                    <div className="preview-empty">
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
+                        <span style={{ fontWeight: 500, color: "var(--text-primary)" }}>No open vacancies{track !== "All" ? ` in ${track}` : ""} yet</span>
+                        <span>New openings appear here as soon as institutes post them.</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="preview-fade" />
+        </div>
       </section>
 
-      {/* 5. House Green feature band */}
-      <section className="feature-band-house" aria-labelledby="trust-heading">
-        <div className="feature-band-container">
-          <div className="feature-band-content">
-            <span className="badge badge-gold" style={{ marginBottom: "1rem" }}>
-              Mediation & Quality Assurance
-            </span>
-            <h2 id="trust-heading" className="serif-headline">
-              Why Institutes & Educators Trust FacultyKart
-            </h2>
-            <p>
-              Traditional job boards are noisy and flooded with unverified resumes. FacultyKart acts as an active mediator, checking degrees, past track record, and conducting demo trial coordination.
-            </p>
+      {/* Marquee */}
+      <section style={{ padding: "40px 0 8px" }}>
+        <p style={{ margin: "0 0 18px", textAlign: "center", fontSize: 13, color: "var(--text-faint)" }}>Faculty and vacancies across India's coaching hubs</p>
+        <div className="marquee-mask" aria-hidden="true">
+          <div className="marquee-track">
+            {[...MARQUEE, ...MARQUEE].map((x, i) => <span key={i}>{x}</span>)}
+          </div>
+        </div>
+      </section>
 
-            <div style={{ display: "flex", gap: "0.85rem", flexWrap: "wrap" }}>
-              <Link to="/about" className="btn btn-white">
-                Learn How It Works
-              </Link>
-              <Link to="/contact" className="btn btn-white-outline">
-                Speak to a Mediator
-              </Link>
+      {/* How hiring works */}
+      <section className="home-section" style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 620 }}>
+          <span className="kicker">How hiring works</span>
+          <h2 className="section-title">From vacancy to offer without an agency in between.</h2>
+        </div>
+        <div className="bento">
+          <div className="bento-tile wide">
+            <div className="head" style={{ padding: "24px 24px 0" }}>
+              <strong>Applicant pipeline</strong>
+              <span>Move candidates from shortlist to offer in one board.</span>
+            </div>
+            <div className="kanban-mini" aria-hidden="true">
+              {BOARD.map((col) => (
+                <div key={col.name} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <span className="kanban-col-head"><span className="sq" style={{ background: col.dot }} />{col.name}<span className="n">{col.cards.length}</span></span>
+                  {col.cards.map(([s, e]) => (
+                    <div key={s} className="mini-card">
+                      <span className="av">{s.slice(0, 2).toUpperCase()}</span>
+                      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                        <span style={{ fontSize: 12, fontWeight: 500 }}>{s}</span>
+                        <span style={{ fontSize: 11, color: "var(--text-faint)" }}>{e}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="feature-panel">
-            <h3 style={{ color: "var(--color-gold)", fontSize: "1.15rem", fontWeight: 700, marginBottom: "1.25rem" }}>How hiring works on FacultyKart</h3>
-            <ol className="steps-list">
-              {STEPS.map(([title, text]) => (
-                <li key={title}>
-                  <div>
-                    <strong>{title}</strong>
-                    <span>{text}</span>
-                  </div>
-                </li>
+          <div className="bento-tile" style={{ padding: 24, gap: 20 }}>
+            <div className="head">
+              <strong>KYC-verified profiles</strong>
+              <span>Identity and credentials checked before a profile goes live.</span>
+            </div>
+            <div style={{ marginTop: "auto", border: "1px solid var(--border-color)", borderRadius: 12, background: "#fff", padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+              {KYC.map(([label, state, ok]) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-tertiary)" }}>
+                    <span style={{ width: 16, height: 16, borderRadius: "50%", background: ok ? "#10B981" : "#F59E0B", color: "#fff", display: "grid", placeItems: "center", fontSize: 10 }}>
+                      {ok ? <Check size={10} strokeWidth={3} /> : "·"}
+                    </span>
+                    {label}
+                  </span>
+                  <span style={{ fontSize: 12, color: ok ? "#047857" : "#B45309" }}>{state}</span>
+                </div>
               ))}
-            </ol>
-            <Link to={currentUser ? homePathForRole(role) : "/auth?mode=signup"} className="btn btn-white" style={{ marginTop: "1.5rem" }}>
-              {currentUser ? "Open My Dashboard" : "Get Started Free"} <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+            </div>
+          </div>
+
+          <div className="bento-tile" style={{ padding: 24, gap: 20 }}>
+            <div className="head">
+              <strong>Whiteboard demo rounds</strong>
+              <span>See how a teacher explains a concept before you interview.</span>
+            </div>
+            <div style={{ marginTop: "auto", position: "relative", aspectRatio: "16 / 10", borderRadius: 12, overflow: "hidden", border: "1px solid var(--border-color)", background: "#18181B" }}>
+              <svg viewBox="0 0 320 200" width="100%" height="100%" aria-hidden="true" style={{ display: "block" }}>
+                <g fill="none" stroke="#E4E4E7" strokeWidth="1.6" strokeLinecap="round" opacity="0.85">
+                  <circle cx="110" cy="96" r="44" />
+                  <path d="M110 96 L150 70" />
+                  <path d="M150 70 L176 110" stroke="#6EE7B7" />
+                  <path d="M170 102 L176 110 L166 112" stroke="#6EE7B7" />
+                  <path d="M82 52 A58 58 0 0 1 150 44" />
+                  <path d="M144 38 L150 44 L142 48" />
+                </g>
+                <g fill="#E4E4E7" fontFamily="Geist Mono, monospace" fontSize="13" opacity="0.9">
+                  <text x="200" y="70">τ = r × F</text>
+                  <text x="200" y="96">τ = I·α</text>
+                  <text x="200" y="122" fill="#6EE7B7">L = I·ω</text>
+                </g>
+              </svg>
+              <span className="mono" style={{ position: "absolute", left: 10, bottom: 10, fontSize: 11, color: "#fff", background: "rgba(0,0,0,0.55)", borderRadius: 6, padding: "3px 8px" }}>
+                Rotational dynamics · 18:04
+              </span>
+            </div>
+          </div>
+
+          <div className="bento-tile wide" style={{ padding: 24, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 24, alignItems: "center" }}>
+            <div className="head">
+              <strong>Direct hiring</strong>
+              <span>Institutes and teachers talk to each other. Contact details unlock when both sides agree.</span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }} aria-hidden="true">
+              <div className="chat-in">Your demo on torque was excellent. Free for a call Thursday?</div>
+              <div className="chat-out">Yes, 11 AM works. Sharing my number now.</div>
+              <span style={{ alignSelf: "flex-end", fontSize: 11, color: "var(--text-faint)" }}>Contact shared · Seen</span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 6. Verified educators */}
-      <section className="section" aria-labelledby="faculty-heading">
-        <div className="section-heading">
-          <div className="badge badge-verified" style={{ marginBottom: "0.6rem" }}>
-            <ShieldCheck size={13} aria-hidden="true" /> Verified Faculty Talent Pool
+      {/* For teachers + featured jobs */}
+      <section className="home-section" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 40 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <span className="kicker">For teachers</span>
+          <h2 className="section-title">Find your dream teaching job</h2>
+          <p style={{ fontSize: 15.5, lineHeight: 1.6, color: "var(--text-muted)", maxWidth: 380 }}>
+            One verified profile and a demo lecture. Apply to coaching institutes and schools and track every application.
+          </p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+            <Link to="/careers" className="btn btn-black">Browse all vacancies</Link>
+            <Link to="/auth?mode=signup&role=teacher" className="btn btn-outline">Create profile</Link>
           </div>
-          <h2 id="faculty-heading" className="serif-headline" style={{ fontSize: "clamp(1.6rem, 1.3rem + 1.2vw, 2rem)", color: "var(--color-brand-house)" }}>
-            Screened Subject Specialists Ready for Deployment
-          </h2>
-          <p>Connect with certified teachers across Physics, Chemistry, Mathematics, Biology, and foundational subjects</p>
         </div>
-
-        <QueryState query={facultyQuery} loadingLabel="Loading faculty...">
-          {teachers.length === 0 ? (
-            <EmptyState
-              icon={GraduationCap}
-              title="No Faculty Profiles Found Matching Filters"
-              action={
-                <Link to="/auth?mode=signup&role=teacher" className="btn btn-primary">
-                  Register as Educator
-                </Link>
-              }
-            >
-              Are you an educator looking to teach at premier institutes? Create and verify your profile to get discovered by recruiters.
-            </EmptyState>
-          ) : (
-            <>
-              <div style={autoGrid("300px")}>
-                {teachers.map((t) => (
-                  <TeacherCard
-                    key={t.id}
-                    teacher={t}
-                    action={
-                      <Link
-                        to={role === "institute" ? "/institute/talent" : currentUser ? `/faculty/${t.id}` : "/auth?mode=signup&role=institute"}
-                        className="btn btn-outline"
-                        style={{ width: "100%" }}
-                      >
-                        View Profile & Unlock
-                      </Link>
-                    }
-                  />
-                ))}
-              </div>
-              <div style={{ textAlign: "center", marginTop: "2rem" }}>
-                <Link to="/faculty" className="btn btn-outline">
-                  Browse Full Faculty Directory <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </div>
-            </>
+        <div className="wide" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 12, minWidth: 0 }}>
+          {vacancies.slice(0, 4).map((v) => (
+            <JobCard key={v.id} vacancy={v} saved={saved.has(v.id)} onToggle={() => saved.toggle(v.id)} />
+          ))}
+          {!query.isLoading && vacancies.length === 0 && (
+            <div className="empty-state-card" style={{ gridColumn: "1 / -1" }}>
+              <h3>No open vacancies right now</h3>
+              <p>New openings appear here when institutes post them. A complete profile lets you apply as soon as one opens.</p>
+              <Link to="/auth?mode=signup&role=teacher" className="btn btn-outline btn-sm">Create profile</Link>
+            </div>
           )}
-        </QueryState>
+        </div>
       </section>
 
-      {/* 7. FAQ — ceramic utility zone */}
-      <section className="utility-zone-ceramic" aria-labelledby="faq-heading">
-        <div style={{ maxWidth: "820px", margin: "0 auto" }}>
-          <div className="section-heading">
-            <h2 id="faq-heading" className="serif-headline" style={{ fontSize: "clamp(1.5rem, 1.25rem + 1vw, 1.85rem)", color: "var(--color-brand-house)" }}>
-              Frequently Asked Questions
+      {/* Institutions CTA */}
+      <section style={{ maxWidth: 1120, margin: "0 auto", padding: "clamp(72px,10vw,128px) 20px" }}>
+        <div className="dark-panel" style={{ padding: "clamp(32px,6vw,64px)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 32, alignItems: "end" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <span className="kicker">For institutions</span>
+            <h2 style={{ margin: 0, fontWeight: 600, fontSize: "clamp(30px,4.4vw,48px)", lineHeight: 1.05, letterSpacing: "-0.04em", textWrap: "balance" }}>
+              Hire faculty you've already seen teach.
             </h2>
-            <p>Clear answers on verification, mediator workflows, and hiring steps</p>
           </div>
-          <Accordion items={FAQS} defaultOpen={0} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.6 }}>
+              Post a vacancy, review demo lectures from verified faculty and manage the whole pipeline in one place.
+            </p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Link to="/auth?mode=signup&role=institute" className="btn btn-white">Post a vacancy</Link>
+              <Link to="/faculty" className="btn btn-white-outline">Browse faculty</Link>
+            </div>
+          </div>
         </div>
       </section>
     </div>

@@ -1,56 +1,68 @@
 import { Link } from "react-router";
-import { Wrench, Lock } from "lucide-react";
+import { Lock, Mail, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
+import { BrandMark } from "@/shared/components/layout/Navbar";
 
-export default function MaintenanceScreen({ message }) {
+/** Full-screen page shown to visitors while maintenance mode is on (admins and sign-in still work). */
+export default function MaintenanceScreen({ message, contactEmail }) {
   const displayMessage =
-    (typeof message === "string" && message.trim()) ||
-    "FacultyKart is currently undergoing scheduled maintenance. We will be back shortly.";
+    (typeof message === "string" && message.trim()) || "FacultyKart is undergoing scheduled maintenance. We'll be back shortly.";
+  const email = contactEmail || "contact@facultykart.in";
 
   return (
-    <div
-      className="flex min-h-screen items-center justify-center p-6"
-      style={{ background: "var(--color-canvas-warm)" }}
-    >
-      <div className="card w-full max-w-[540px] text-center" style={{ padding: "clamp(2rem, 5vw, 3rem)" }}>
-        <img
-          src="/logo.png"
-          alt="FacultyKart"
-          style={{ height: "48px", width: "auto", margin: "0 auto 1.25rem", display: "block" }}
-        />
-        <div
-          style={{
-            width: "52px",
-            height: "52px",
-            borderRadius: "50%",
-            background: "rgba(217, 119, 6, 0.12)",
-            color: "#b45309",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            margin: "0 auto 1rem",
-          }}
-        >
-          <Wrench size={24} aria-hidden="true" />
+    <div className="maint-shell">
+      <div className="dot-grid" style={{ inset: 0 }} />
+      <div className="brand-glow" style={{ top: "28%" }} />
+
+      <header className="maint-top">
+        <BrandMark />
+        <Link to="/auth?mode=login" className="link-quiet" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Lock size={14} aria-hidden="true" /> Admin sign in
+        </Link>
+      </header>
+
+      <main className="maint-center">
+        <div className="maint-col">
+          <span className="announce-pill" style={{ paddingLeft: 10, alignSelf: "center" }}>
+            <span className="maint-dot" aria-hidden="true" /> Scheduled maintenance
+          </span>
+
+          <h1 className="gradient-title maint-title">We&apos;ll be back shortly</h1>
+          <p className="lead" style={{ maxWidth: 520, margin: "0 auto" }}>{displayMessage}</p>
+
+          <div className="maint-card">
+            <div className="maint-row">
+              <span className="maint-row-icon" style={{ background: "#FFFBEB", color: "#B45309" }}><Wrench size={15} aria-hidden="true" /></span>
+              <span className="maint-row-text">
+                <strong>Upgrade in progress</strong>
+                <span>The site and API are paused while we work.</span>
+              </span>
+            </div>
+            <div className="maint-row">
+              <span className="maint-row-icon" style={{ background: "var(--color-brand-light)", color: "var(--color-brand-green)" }}><ShieldCheck size={15} aria-hidden="true" /></span>
+              <span className="maint-row-text">
+                <strong>Your data is safe</strong>
+                <span>Profiles, applications and payments are unchanged.</span>
+              </span>
+            </div>
+            <div className="maint-row">
+              <span className="maint-row-icon" style={{ background: "#F4F4F5", color: "var(--text-tertiary)" }}><Mail size={15} aria-hidden="true" /></span>
+              <span className="maint-row-text">
+                <strong>Need urgent help?</strong>
+                <a href={`mailto:${email}`} className="link-brand">{email}</a>
+              </span>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-black" onClick={() => window.location.reload()}>
+              <RefreshCw size={15} aria-hidden="true" /> Try again
+            </button>
+            <a href={`mailto:${email}`} className="btn btn-outline">Contact support</a>
+          </div>
         </div>
-        <span className="badge badge-gold" style={{ marginBottom: "0.75rem" }}>
-          Scheduled Maintenance
-        </span>
-        <h1
-          className="serif-headline"
-          style={{ color: "var(--color-brand-house)", fontSize: "clamp(1.5rem, 4vw, 2rem)", fontWeight: 700, marginBottom: "0.75rem" }}
-        >
-          We'll Be Back Shortly
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: "0.98rem", lineHeight: 1.65, marginBottom: "1.75rem" }}>
-          {displayMessage}
-        </p>
-        <div style={{ borderTop: "1px solid var(--color-canvas-ceramic)", paddingTop: "1.25rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", fontSize: "0.82rem", color: "var(--text-muted)" }}>
-          <span>Need urgent help? <a href="mailto:contact@facultykart.in" style={{ color: "var(--color-brand-green)", fontWeight: 600 }}>contact@facultykart.in</a></span>
-          <Link to="/auth?mode=login" style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", color: "var(--text-secondary)", fontWeight: 600 }}>
-            <Lock size={13} aria-hidden="true" /> Admin Sign In
-          </Link>
-        </div>
-      </div>
+      </main>
+
+      <footer className="maint-foot">© {new Date().getFullYear()} FacultyKart</footer>
     </div>
   );
 }

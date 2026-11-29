@@ -56,7 +56,10 @@ export const jobPostingSchema = (v) =>
       address: clean({ "@type": "PostalAddress", addressLocality: v.city, streetAddress: v.location, addressCountry: "IN" }),
     },
     occupationalCategory: v.subject ? `${v.subject} Teacher` : undefined,
-    experienceRequirements: v.min_experience,
+    // Google reads experience as months; free text is ignored.
+    experienceRequirements: Number.isFinite(parseFloat(v.min_experience))
+      ? { "@type": "OccupationalExperienceRequirements", monthsOfExperience: Math.round(parseFloat(v.min_experience) * 12) }
+      : undefined,
     url: `${SITE_URL}/careers/${v.id}`,
     directApply: true,
     identifier: { "@type": "PropertyValue", name: SITE_NAME, value: v.id },

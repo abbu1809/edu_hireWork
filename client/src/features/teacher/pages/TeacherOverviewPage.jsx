@@ -1,79 +1,68 @@
 import { Link } from "react-router";
-import { Briefcase, Send, Video, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useMyApplications, useMyInterviews } from "../hooks/useTeacher";
-import { usePublicStats } from "@/features/site/hooks/useSite";
+import { useMyApplications } from "../hooks/useTeacher";
+import { useActiveVacancies } from "@/features/vacancies/hooks/useVacancies";
 import ApplicationsTable from "../components/ApplicationsTable";
+import { ProfileSummaryCard, RecentNotificationsCard, SectionHead, UpcomingDemosCard } from "../components/TeacherRail";
+import { SavedJobsGrid } from "./TeacherJobsPage";
 import ProfileCompletionCard from "@/shared/components/ProfileCompletionCard";
-import { DashboardHeader, KpiCard } from "@/shared/components/layout/DashboardLayout";
-import EmptyState from "@/shared/components/EmptyState";
 import QueryState from "@/shared/components/QueryState";
+import { useSavedJobs } from "@/shared/hooks/useLocalSet";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 
+export { SectionHead };
+
 export default function TeacherOverviewPage() {
-  useDocumentTitle("Educator Dashboard");
+  useDocumentTitle("Dashboard");
   const { currentUser } = useAuth();
   const applicationsQuery = useMyApplications();
-  const { data: interviews = [] } = useMyInterviews();
-  const { data: stats } = usePublicStats();
-
   const applications = applicationsQuery.data || [];
-  const activeApplications = applications.filter((a) => !["WITHDRAWN", "REJECTED"].includes(a.status));
-  const completionScore = currentUser?.profile_completion_percent ?? 0;
+  const saved = useSavedJobs();
+  const { data: vacancies = [] } = useActiveVacancies({});
+  const savedJobs = vacancies.filter((v) => saved.has(v.id));
 
   return (
-    <div>
-      <DashboardHeader
-        title="Educator Dashboard"
-        subtitle={`Welcome back, ${currentUser?.name}. Track job matches, whiteboard trial schedules, and profile visibility.`}
-        actions={
-          <Link to="/teacher/jobs" className="btn btn-primary">
-            <Briefcase size={16} /> Browse Vacancies
-          </Link>
-        }
-      />
-
-      <div className="kpi-grid">
-        <KpiCard icon={Send} label="Active Applications" value={activeApplications.length} />
-        <KpiCard icon={Video} label="Demo Rounds" value={interviews.length} />
-        <KpiCard icon={Briefcase} label="Open Vacancies" value={stats?.vacancies ?? "—"} />
-        <KpiCard icon={ShieldCheck} label="Profile Strength" value={`${completionScore}%`} />
+    <div className="dash-rows">
+      <div className="span-all">
+        <ProfileCompletionCard
+          role="teacher"
+          percent={currentUser?.profile_completion_percent ?? 0}
+          missingItems={currentUser?.missing_profile_items || []}
+          actionUrl="/teacher/profile"
+          style={{ marginBottom: 0 }}
+        />
       </div>
 
-      <ProfileCompletionCard
-        role="teacher"
-        percent={completionScore}
-        missingItems={currentUser?.missing_profile_items || []}
-        actionUrl="/teacher/profile"
-      />
-
-      <div className="card">
-        <div className="card-header">
-          <h3 className="card-title">Recent Job Applications</h3>
-          <Link to="/teacher/applications" className="btn btn-outline btn-sm">
-            View All
-          </Link>
+      {/* Row: applications | profile */}
+      <div className="dash-cell">
+        <div>
+          <SectionHead title="Applications" to={applications.length ? "/teacher/applications" : undefined} />
+          <QueryState query={applicationsQuery} loadingLabel="Loading applications">
+            {applications.length ? (
+              <ApplicationsTable applications={applications.slice(0, 6)} />
+            ) : (
+              <div className="empty-state-card">
+                <h3>No applications yet</h3>
+                <Link to="/careers" className="link-brand" style={{ fontSize: 13.5 }}>Browse vacancies →</Link>
+              </div>
+            )}
+          </QueryState>
         </div>
+      </div>
+      <div className="dash-cell">
+        <ProfileSummaryCard />
+      </div>
 
-        <QueryState query={applicationsQuery} loadingLabel="Loading applications...">
-          {applications.length === 0 ? (
-            <EmptyState
-              bare
-              icon={Send}
-              iconSize={24}
-              title="No Applications Submitted Yet"
-              action={
-                <Link to="/teacher/jobs" className="btn btn-primary btn-sm">
-                  Find Vacancies
-                </Link>
-              }
-            >
-              Browse active openings across coaching institutes and schools to submit your application.
-            </EmptyState>
-          ) : (
-            <ApplicationsTable applications={applications.slice(0, 5)} />
-          )}
-        </QueryState>
+      {/* Row: saved jobs | upcoming demos + notifications */}
+      <div className="dash-cell">
+        <div>
+          <SectionHead title="Saved jobs" to="/teacher/jobs" />
+          <SavedJobsGrid jobs={savedJobs.slice(0, 4)} onRemove={saved.toggle} />
+        </div>
+      </div>
+      <div className="dash-cell">
+        <UpcomingDemosCard />
+        <RecentNotificationsCard />
       </div>
     </div>
   );

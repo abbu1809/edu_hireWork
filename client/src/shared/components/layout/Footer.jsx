@@ -1,90 +1,62 @@
 import { Link } from "react-router";
-import { usePlatformSettings } from "@/features/site/hooks/useSite";
+import { BrandMark } from "./Navbar";
 import NewsletterSignup from "@/features/site/components/NewsletterSignup";
-import { ShieldCheck, Star } from "lucide-react";
+
+const COLUMNS = [
+  {
+    title: "Teachers",
+    links: [
+      ["Browse vacancies", "/careers"],
+      ["Create profile", "/auth?mode=signup&role=teacher"],
+      ["My applications", "/teacher/applications"],
+      ["Career guides", "/teacher-updates"],
+    ],
+  },
+  {
+    title: "Institutions",
+    links: [
+      ["Faculty directory", "/faculty"],
+      ["Post a vacancy", "/auth?mode=signup&role=institute"],
+      ["Dashboard", "/institute"],
+      ["Recruiter hub", "/institute-updates"],
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      ["About", "/about"],
+      ["Contact", "/contact"],
+      ["Partner institutes", "/institutes"],
+      ["Blog", "/blog"],
+    ],
+  },
+];
 
 export default function Footer() {
-  const { data: settings } = usePlatformSettings();
-  const contactEmail = settings?.contact_email;
-
   return (
-    <footer className="footer-dark-house">
-      <div className="footer-container">
-        <NewsletterSignup />
-        <div className="footer-grid">
-          {/* Col 1: Brand & Identity */}
-          <div className="footer-col">
-            <Link to="/" style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1.25rem" }}>
-              <img src="/logo-badge.png" alt="FacultyKart" style={{ width: "36px", height: "36px", objectFit: "contain", flexShrink: 0 }} />
-              <div style={{ fontSize: "1.25rem", fontWeight: "800", color: "var(--color-surface-white)" }}>
-                Faculty<span style={{ color: "var(--color-gold)" }}>Kart</span>
-              </div>
-            </Link>
-            <p style={{ color: "var(--text-on-dark-muted)", fontSize: "0.9rem", lineHeight: "1.6", maxWidth: "340px", marginBottom: "1.25rem" }}>
-              The verified faculty and coaching recruitment platform. Connecting premier IIT-JEE, NEET, and school institutions with checked subject specialists across Kota, Delhi NCR, Bangalore, and nationwide.
-            </p>
-            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-              <span className="badge badge-verified"><ShieldCheck size={13} aria-hidden="true" /> 100% KYC Verified</span>
-              <span className="badge badge-gold"><Star size={13} aria-hidden="true" /> Premium Educators</span>
-            </div>
-          </div>
-
-          {/* Col 2: For Institutes */}
-          <div className="footer-col">
-            <h4>For Institutes</h4>
-            <ul>
-              <li><Link to="/institute/vacancies">Post Vacancy</Link></li>
-              <li><Link to="/faculty">Search Verified Faculty</Link></li>
-              <li><Link to="/institute/applicants">Applicant ATS Pipeline</Link></li>
-              <li><Link to="/institute-updates">Institute Recruiter Hub</Link></li>
-            </ul>
-          </div>
-
-          {/* Col 3: For Teachers */}
-          <div className="footer-col">
-            <h4>For Teachers</h4>
-            <ul>
-              <li><Link to="/careers">Browse Teaching Vacancies</Link></li>
-              <li><Link to="/teacher/profile">Complete Faculty Profile</Link></li>
-              <li><Link to="/teacher/applications">My Applications Tracker</Link></li>
-              <li><Link to="/teacher-updates">Learn & Grow (Career Guides)</Link></li>
-            </ul>
-          </div>
-
-          {/* Col 4: Platform & Legal */}
-          <div className="footer-col">
-            <h4>Platform & Legal</h4>
-            <ul>
-              <li><Link to="/about">About FacultyKart</Link></li>
-              <li><Link to="/institutes">Partner Institutes</Link></li>
-              <li><Link to="/blog">Educational Blog</Link></li>
-              <li><Link to="/contact">Contact Support</Link></li>
-              <li><Link to="/privacy">Privacy Policy</Link></li>
-              <li><Link to="/terms">Terms of Service</Link></li>
-              <li><Link to="/disclaimer">Disclaimer Notice</Link></li>
-            </ul>
-          </div>
+    <footer className="site-footer">
+      <NewsletterSignup />
+      <div className="site-footer-grid">
+        <div className="site-footer-brand">
+          <BrandMark />
+          <span style={{ color: "var(--text-muted)", lineHeight: 1.5 }}>Faculty hiring for JEE, NEET and schools.</span>
         </div>
-
-        {/* Footer Bottom Bar */}
-        <div className="footer-bottom">
-          <div>© {new Date().getFullYear()} FacultyKart. All rights reserved. Regional Hubs: Kota · Delhi NCR · Bangalore · Hyderabad.</div>
-          <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap", alignItems: "center" }}>
-            <Link to="/privacy">Privacy Policy</Link>
-            <span>•</span>
-            <Link to="/terms">Terms of Service</Link>
-            <span>•</span>
-            <Link to="/disclaimer">Disclaimer</Link>
-            <span>•</span>
-            <a href="mailto:contact@facultykart.in" style={{ color: "var(--color-gold)" }}>
-              contact@facultykart.in
-            </a>
-            <span>•</span>
-            <a href="mailto:info@facultykart.in" style={{ color: "var(--color-gold)" }}>
-              info@facultykart.in
-            </a>
+        {COLUMNS.map((col) => (
+          <div key={col.title} className="site-footer-col">
+            <span className="col-title">{col.title}</span>
+            {col.links.map(([label, to]) => (
+              <Link key={label} to={to}>{label}</Link>
+            ))}
           </div>
-        </div>
+        ))}
+      </div>
+      <div className="site-footer-bottom">
+        <span>© {new Date().getFullYear()} FacultyKart</span>
+        <span style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/disclaimer">Disclaimer</Link>
+        </span>
       </div>
     </footer>
   );

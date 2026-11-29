@@ -1,100 +1,161 @@
 import { useState } from "react";
-import { Users, Phone, Mail, Lock } from "lucide-react";
+import { Lock, Mail, Phone, Search } from "lucide-react";
 import { useTalentPool } from "../hooks/useInstitute";
 import TeacherCard from "@/features/faculty/components/TeacherCard";
 import UnlockAction from "@/features/faculty/components/UnlockAction";
 import { DashboardHeader } from "@/shared/components/layout/DashboardLayout";
-import EmptyState from "@/shared/components/EmptyState";
 import QueryState from "@/shared/components/QueryState";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { SUBJECTS } from "@/shared/constants/options";
-import { autoGrid } from "@/shared/utils/format";
+import { useIncremental } from "@/shared/hooks/useListWindow";
+import { LoadMore } from "@/shared/components/ui/Pager";
 
 export default function InstituteTalentPage() {
-  useDocumentTitle("Talent Discovery");
+  useDocumentTitle("Talent discovery");
   const [subject, setSubject] = useState("");
   const [city, setCity] = useState("");
-  const query = useTalentPool({ subject, city: useDebouncedValue(city.trim()) });
+  const query = useTalentPool({
+    subject,
+    city: useDebouncedValue(city.trim()),
+  });
   const teachers = query.data?.teachers || [];
+  const shown = useIncremental(teachers, 24, `${subject}|${city}`);
 
   return (
     <div>
-      <DashboardHeader title="Faculty Talent Pool Discovery" subtitle="Search and inspect verified educators across Physics, Chemistry, Maths, and Biology" />
+      <DashboardHeader
+        title="Talent discovery"
+        subtitle="Verified teachers you can shortlist and unlock"
+      />
 
-      <div className="filter-bar" role="search">
-        <div style={{ flex: 1, minWidth: "160px" }}>
-          <select className="input-select" style={{ width: "100%" }} aria-label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}>
-            <option value="">All Subjects</option>
-            {SUBJECTS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div style={{ flex: 1, minWidth: "160px" }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          marginBottom: 16,
+        }}
+      >
+        <label className="search-field">
+          <Search size={16} aria-hidden="true" />
           <input
-            type="text"
-            className="input-field"
-            placeholder="Filter by city (e.g. Kota, Delhi)..."
-            aria-label="City"
+            type="search"
             value={city}
             onChange={(e) => setCity(e.target.value)}
+            placeholder="Filter by city"
+            aria-label="City"
+            style={{ height: 42 }}
           />
+        </label>
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            overflowX: "auto",
+            paddingBottom: 2,
+          }}
+        >
+          {["", ...SUBJECTS].map((s) => (
+            <button
+              key={s || "all"}
+              type="button"
+              className="chip"
+              aria-pressed={subject === s}
+              onClick={() => setSubject(s)}
+            >
+              {s || "All subjects"}
+            </button>
+          ))}
         </div>
       </div>
 
-      <QueryState query={query} loadingLabel="Loading talent pool...">
+      <QueryState query={query} loadingLabel="Loading talent pool" skeleton="cards">
         {teachers.length === 0 ? (
-          <EmptyState icon={Users} title="No Faculty Found">
-            No educator profiles currently match your filter selections.
-          </EmptyState>
-        ) : (
-          <div style={autoGrid("340px")}>
-            {teachers.map((teacher) => (
-              <TeacherCard key={teacher.id} teacher={teacher} showSummary={false} action={<UnlockAction teacher={teacher} isUnlocked={teacher.is_unlocked} />}>
-                <div style={{ background: "var(--color-canvas-warm)", padding: "0.75rem", borderRadius: "8px", fontSize: "0.85rem", marginBottom: "1.25rem" }}>
-                  <div>
-                    <strong>Experience:</strong> {teacher.experience_years != null ? `${teacher.experience_years}+ Years` : "Not specified"}
-                  </div>
-                  <div>
-                    <strong>Location:</strong> {teacher.city || teacher.preferred_location || "Not specified"}
-                  </div>
-                  <div>
-                    <strong>Expected CTC:</strong> {teacher.expected_ctc || "Not specified"}
-                  </div>
-                </div>
-
-                {teacher.is_unlocked ? (
-                  <div style={{ background: "var(--color-success-bg)", padding: "0.75rem", borderRadius: "8px", fontSize: "0.85rem", marginBottom: "1rem", wordBreak: "break-all" }}>
-                    <div>
-                      <Phone size={14} /> <strong>Phone:</strong> {teacher.phone ? <a href={`tel:${teacher.phone}`}>{teacher.phone}</a> : "Not provided"}
-                    </div>
-                    <div>
-                      <Mail size={14} /> <strong>Email:</strong> <a href={`mailto:${teacher.email}`}>{teacher.email}</a>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      background: "var(--color-canvas-ceramic)",
-                      padding: "0.6rem 0.75rem",
-                      borderRadius: "8px",
-                      fontSize: "0.82rem",
-                      color: "var(--text-secondary)",
-                      marginBottom: "1rem",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                    }}
-                  >
-                    <Lock size={14} /> Direct contact masked. Unlock to view phone & resume.
-                  </div>
-                )}
-              </TeacherCard>
-            ))}
+          <div className="empty-state-card">
+            <h3>No faculty match these filters</h3>
+            <p>Try another subject or clear the city.</p>
           </div>
+        ) : (
+          <>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns:
+                  "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
+                gap: 12,
+              }}
+            >
+              {shown.visible.map((teacher) => (
+                <TeacherCard
+                  key={teacher.id}
+                  teacher={teacher}
+                  action={
+                    <UnlockAction
+                      teacher={teacher}
+                      isUnlocked={teacher.is_unlocked}
+                      compact
+                    />
+                  }
+                >
+                  {teacher.is_unlocked ? (
+                    <div
+                      className="info-panel"
+                      style={{
+                        background: "var(--color-brand-light-tint)",
+                        borderColor: "var(--color-brand-tint-border)",
+                        wordBreak: "break-all",
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "flex",
+                          gap: 8,
+                          alignItems: "center",
+                        }}
+                      >
+                        <Phone size={14} aria-hidden="true" />{" "}
+                        {teacher.phone ? (
+                          <a href={`tel:${teacher.phone}`}>{teacher.phone}</a>
+                        ) : (
+                          "Not provided"
+                        )}
+                      </span>
+                      <span
+                        style={{
+                          display: "flex",
+                          gap: 8,
+                          alignItems: "center",
+                        }}
+                      >
+                        <Mail size={14} aria-hidden="true" />{" "}
+                        <a href={`mailto:${teacher.email}`}>{teacher.email}</a>
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      className="info-panel"
+                      style={{
+                        display: "flex",
+                        gap: 8,
+                        alignItems: "center",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <Lock size={14} aria-hidden="true" /> Contact hidden until
+                      unlocked
+                      {teacher.expected_ctc && (
+                        <span style={{ marginLeft: "auto" }} className="mono">
+                          {teacher.expected_ctc}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </TeacherCard>
+              ))}
+            </div>
+            <LoadMore {...shown} label="teachers" />
+          </>
         )}
       </QueryState>
     </div>

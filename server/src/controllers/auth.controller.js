@@ -2,7 +2,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { isValidEmail } from "../utils/normalize.js";
 import { decodeJwtPayload } from "../utils/crypto.js";
-import { setRefreshCookie, clearRefreshCookie, readRefreshToken } from "../utils/cookies.js";
+import { setRefreshCookie, clearRefreshCookie, readRefreshToken, setPkceCookie, clearPkceCookie, readPkceCookie } from "../utils/cookies.js";
 import { AuthService } from "../services/auth.service.js";
 import { SessionService } from "../services/session.service.js";
 import { EmailService } from "../services/email/email.service.js";
@@ -95,6 +95,8 @@ export const AuthController = {
    * current user, so a page reload restores the session in one request.
    */
   refresh: asyncHandler(async (req, res) => {
+    // Signed-out visitor: answer 200 (not 401) so every public page load doesn't log a console error.
+    if (!readRefreshToken(req)) return res.json({ success: true, data: { session: null, user: null } });
     let session;
     try {
       session = await SessionService.refresh({ refreshToken: readRefreshToken(req), req });
@@ -185,14 +187,51 @@ export const AuthController = {
       if (req.get("referer")) refererOrigin = new URL(req.get("referer")).origin;
     } catch {}
     const requestOrigin = String(req.query.origin || req.get("origin") || refererOrigin || "").replace(/\/$/, "");
-    const url = await AuthService.getGoogleAuthUrl({
+    const { url, verifier } = await AuthService.getGoogleAuthUrl({
       role: String(req.query.role || "").toLowerCase(),
       intent: req.query.intent,
-      popup: req.query.popup === "1" || req.query.popup === "true",
       origin: requestOrigin,
     });
+    setPkceCookie(res, verifier);
     res.set("Cache-Control", "no-store");
     res.json({ success: true, data: { url } });
+  }),
+
+  /**
+   * Finishes Google sign-in: exchanges the one-time code for a session, sets the
+   * httpOnly refresh cookie and returns the user plus a short-lived access token.
+   * A brand-new account without a role still gets a session, so the role picker
+   * can finish through /oauth/complete without any token in the URL.
+   */
+  exchangeOAuth: asyncHandler(async (req, res) => {
+    const { code, role } = req.body;
+    const verifier = readPkceCookie(req);
+    clearPkceCookie(res);
+    const upstream = await AuthService.exchangeOAuthCode({ code, verifier });
+
+    let result;
+    try {
+      result = await AuthService.completeOAuth({ accessToken: upstream.accessToken, refreshToken: upstream.refreshToken, role });
+    } catch (error) {
+      if (error?.details?.needsRole) {
+        const session = await issueSession(req, res, upstream);
+        return res.json({ success: true, data: { needsRole: true, email: error.details.email, name: error.details.name, session } });
+      }
+      throw error;
+    }
+
+    const session = await issueSession(req, res, upstream);
+    if (!result.created && result.user?.email) {
+      EmailService.background(
+        EmailService.send(result.user.email, "loginAlert", {
+          name: result.user.name,
+          time: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+          ip: req.ip,
+          userAgent: req.get("user-agent"),
+        })
+      );
+    }
+    res.json({ success: true, data: { ...result, session } });
   }),
 
   forgotPassword: asyncHandler(async (req, res) => {

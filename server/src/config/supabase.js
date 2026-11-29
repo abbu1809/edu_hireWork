@@ -28,6 +28,16 @@ export const createAnonClient = () =>
 export const anonDb = createAnonClient();
 
 /**
+ * Supabase Auth client for the Google PKCE flow. `storage` is a per-request
+ * in-memory object, so the code verifier never touches a shared store;
+ * persistSession is on only so supabase-js writes the verifier into it.
+ */
+export const createPkceClient = (storage) =>
+  createClient(config.supabase.url, config.supabase.anonKey, {
+    auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, flowType: "pkce", storage },
+  });
+
+/**
  * Per-request client that acts as the signed-in user. Every query runs with
  * that user's JWT, so the database RLS policies and triggers apply exactly as
  * they did when the browser called Supabase directly.

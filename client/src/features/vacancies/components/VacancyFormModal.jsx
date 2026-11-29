@@ -27,7 +27,7 @@ const fromVacancy = (v) => ({
   classes: Array.isArray(v.classes) ? v.classes.join(", ") : v.classes || "",
 });
 
-/** Create or edit a vacancy (original "Post New Teaching Vacancy" modal, plus the remaining fields). */
+/** Create or edit a vacancy (original "Post new teaching vacancy" modal, plus the remaining fields). */
 export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
   const { currentUser, role } = useAuth();
   const isEdit = Boolean(vacancy);
@@ -69,7 +69,7 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
 
     const options = {
       onSuccess: () => {
-        notify.success(isEdit ? "Vacancy updated successfully." : "New teaching vacancy published live!");
+        notify.success(isEdit ? "Vacancy updated" : "Vacancy published");
         onClose();
       },
       onError: (error) => notify.apiError(error, isEdit ? "Failed to update vacancy." : "Failed to publish vacancy."),
@@ -80,14 +80,14 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
 
   if (isBlockedByProfile) {
     return (
-      <Modal title="Profile Completion Requirement" onClose={onClose}>
+      <Modal title="Profile completion requirement" onClose={onClose}>
         <div style={{ padding: "0.5rem 0" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem", color: "#dc2626" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem", color: "var(--color-error)" }}>
             <ShieldAlert size={28} />
             <div>
-              <h4 style={{ margin: 0, fontSize: "1.1rem", fontWeight: "700" }}>75% Profile Completion Required</h4>
+              <h4 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 600 }}>75% Profile Completion Required</h4>
               <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-                Current Completion: <strong>{completionPercent}%</strong>
+                Current completion: <strong>{completionPercent}%</strong>
               </div>
             </div>
           </div>
@@ -95,11 +95,11 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
             To ensure genuine opportunities for educators, institutes must complete at least 75% of their profile details before posting new vacancies.
           </p>
           {currentUser?.missing_profile_items?.length > 0 && (
-            <div style={{ margin: "1rem 0", padding: "1rem", background: "var(--surface-sunken, #f8fafc)", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-              <div style={{ fontSize: "0.8rem", fontWeight: "700", marginBottom: "0.5rem", color: "#b91c1c", textTransform: "uppercase" }}>
-                Missing Profile Information:
+            <div style={{ margin: "1rem 0", padding: "1rem", background: "var(--surface-sunken, var(--color-surface-cool))", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+              <div style={{ fontSize: "0.8rem", fontWeight: 600, marginBottom: "0.5rem", color: "var(--color-error)" }}>
+                Missing profile information:
               </div>
-              <ul style={{ margin: 0, paddingLeft: "1.2rem", fontSize: "0.85rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+              <ul style={{ margin: 0, paddingLeft: "1.25rem", fontSize: "0.85rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
                 {currentUser.missing_profile_items.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
@@ -110,8 +110,8 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
             <button className="btn btn-outline" onClick={onClose}>
               Cancel
             </button>
-            <Link to="/institute/profile" className="btn btn-primary" onClick={onClose} style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-              Complete Institute Profile <ArrowRight size={15} />
+            <Link to="/institute/profile" className="btn btn-primary" onClick={onClose} style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+              Complete institute profile <ArrowRight size={15} />
             </Link>
           </div>
         </div>
@@ -120,11 +120,11 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
   }
 
   return (
-    <Modal title={isEdit ? "Edit Teaching Vacancy" : "Post New Teaching Vacancy"} onClose={onClose}>
+    <Modal title={isEdit ? "Edit teaching vacancy" : "Post new teaching vacancy"} onClose={onClose}>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label className="form-label" htmlFor="vf-title">
-            Job Title
+            Job title
           </label>
           <input
             id="vf-title"
@@ -161,13 +161,13 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <div className="form-group">
             <label className="form-label" htmlFor="vf-salary">
-              Salary Range
+              Salary range
             </label>
             <input id="vf-salary" type="text" className="input-field" placeholder="e.g. ₹18 LPA - ₹24 LPA" value={form.salary_range} onChange={set("salary_range")} required />
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="vf-exp">
-              Min Experience
+              Min experience
             </label>
             <input id="vf-exp" type="text" className="input-field" placeholder="e.g. 3+ Years" value={form.min_experience} onChange={set("min_experience")} />
           </div>
@@ -176,7 +176,7 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <div className="form-group">
             <label className="form-label" htmlFor="vf-classes">
-              Classes / Exams
+              Classes / exams
             </label>
             <input id="vf-classes" type="text" className="input-field" placeholder="e.g. IIT-JEE Advanced, Class 11-12" value={form.classes} onChange={set("classes")} />
           </div>
@@ -216,11 +216,11 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
           ) : (
             <div className="form-group">
               <label className="form-label" htmlFor="vf-type">
-                Employment Type
+                Employment type
               </label>
               <select id="vf-type" className="input-select" style={{ width: "100%" }} value={form.type} onChange={set("type")}>
-                <option value="Full-Time">Full-Time</option>
-                <option value="Part-Time">Part-Time</option>
+                <option value="Full-Time">Full-time</option>
+                <option value="Part-Time">Part-time</option>
                 <option value="Contract">Contract</option>
               </select>
             </div>
@@ -229,20 +229,20 @@ export default function VacancyFormModal({ vacancy, defaultCity, onClose }) {
 
         <div className="form-group">
           <label className="form-label" htmlFor="vf-desc">
-            Role Description
+            Role description
           </label>
           <textarea
             id="vf-desc"
             className="input-field"
             rows={4}
-            placeholder="Responsibilities, batch details, demo requirements, joining timeline..."
+            placeholder="Responsibilities, batch details, demo requirements, joining date"
             value={form.description}
             onChange={set("description")}
           />
         </div>
 
         <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: "1rem" }} disabled={saving}>
-          {saving ? (isEdit ? "Saving..." : "Publishing Requirement...") : isEdit ? "Save Changes" : "Publish Vacancy"}
+          {saving ? (isEdit ? "Saving..." : "Publishing Requirement...") : isEdit ? "Save changes" : "Publish vacancy"}
         </button>
       </form>
     </Modal>

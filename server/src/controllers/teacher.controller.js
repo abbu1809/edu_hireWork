@@ -1,6 +1,6 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
-import { pick } from "../utils/object.js";
+import { pick, omit } from "../utils/object.js";
 import { anonDb } from "../config/supabase.js";
 import { calculateProfileCompletion } from "../utils/profileCompletion.js";
 import { TeacherModel } from "../models/teacher.model.js";
@@ -9,6 +9,8 @@ import { AuthService } from "../services/auth.service.js";
 import { cache } from "../utils/cache.js";
 
 /** Fields a teacher may change on their own record. Verification, badges and ratings are admin-only. */
+const SERVER_ONLY_CUSTOM_FIELDS = ["is_platform_fee_paid", "platform_fee_paid_at"];
+
 const TEACHER_EDITABLE = [
   "name",
   "phone",
@@ -90,6 +92,9 @@ export const TeacherController = {
 
   updateMe: asyncHandler(async (req, res) => {
     const updates = pick(req.body, TEACHER_EDITABLE);
+    if (updates.demo_video_url && !/^https?:\/\/\S+$/i.test(String(updates.demo_video_url).trim())) {
+      throw ApiError.badRequest("The demo video link must start with https://");
+    }
 
     if (updates.experience_years !== undefined) {
       const years = Number(updates.experience_years);
@@ -109,6 +114,12 @@ export const TeacherController = {
     }
 
     const current = (await TeacherModel.findById(req.db, req.user.id)) || {};
+    if (updates.custom_fields !== undefined) {
+      const incoming = updates.custom_fields && typeof updates.custom_fields === "object" && !Array.isArray(updates.custom_fields) ? updates.custom_fields : {};
+      // Payment flags are written by the server after a verified payment; a teacher can't set or clear them.
+      const kept = pick(current.custom_fields || {}, SERVER_ONLY_CUSTOM_FIELDS);
+      updates.custom_fields = { ...omit(incoming, SERVER_ONLY_CUSTOM_FIELDS), ...kept };
+    }
     const percent = calculateProfileCompletion({ ...current, ...updates }).percent;
     updates.profile_completion_percent = percent;
     updates.profile_completion_percentage = percent;

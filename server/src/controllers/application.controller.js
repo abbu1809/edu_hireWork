@@ -8,6 +8,7 @@ import {
   canTransitionApplicationStatus,
 } from "../models/application.model.js";
 import { VacancyModel } from "../models/vacancy.model.js";
+import { InterviewModel } from "../models/interview.model.js";
 import { TeacherModel } from "../models/teacher.model.js";
 import { PaymentModel } from "../models/payment.model.js";
 import { NotificationService } from "../services/notification.service.js";
@@ -131,7 +132,7 @@ export const ApplicationController = {
     }
 
     const existing = await ApplicationModel.findById(req.db, req.params.id);
-    if (!existing) throw ApiError.notFound("Application not found.");
+    if (!existing || (req.user.role !== "admin" && existing.institute_id !== req.user.id)) throw ApiError.notFound("Application not found.");
 
     const currentStatus = existing.status || "APPLIED";
     if (currentStatus === status) {
@@ -145,6 +146,7 @@ export const ApplicationController = {
 
     const application = await ApplicationModel.update(req.db, req.params.id, { status });
     if (!application) throw ApiError.notFound("Application not found.");
+    if (status === "REJECTED") await InterviewModel.cancelPendingForApplication(application.id, "Application rejected");
 
     await NotificationService.notify({
       userId: application.teacher_id,
@@ -167,12 +169,13 @@ export const ApplicationController = {
 
   withdraw: asyncHandler(async (req, res) => {
     const existing = await ApplicationModel.findById(req.db, req.params.id);
-    if (!existing) throw ApiError.notFound("Application not found.");
+    if (!existing || existing.teacher_id !== req.user.id) throw ApiError.notFound("Application not found.");
     if (TERMINAL_APPLICATION_STATUSES.includes(existing.status)) {
       throw ApiError.badRequest(`Cannot withdraw an application that is already ${STATUS_LABELS[existing.status] || existing.status}.`);
     }
     const application = await ApplicationModel.update(req.db, req.params.id, { status: "WITHDRAWN" });
     if (!application) throw ApiError.notFound("Application not found.");
+    await InterviewModel.cancelPendingForApplication(application.id, "Application withdrawn");
     res.json({ success: true, data: application });
   }),
 };

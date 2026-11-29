@@ -51,6 +51,11 @@ const withResumeLinks = (teachers) =>
 export const InstituteController = {
   updateMe: asyncHandler(async (req, res) => {
     const updates = pick(req.body, INSTITUTE_EDITABLE);
+    if (updates.website) {
+      const site = String(updates.website).trim();
+      // Bare domains are fine ("example.in"); anything with a scheme must be http(s).
+      if (/^[a-z][a-z0-9+.-]*:/i.test(site) && !/^https?:\/\//i.test(site)) throw ApiError.badRequest("Please enter a valid website address.");
+    }
     if (updates.institute_name !== undefined && String(updates.institute_name).trim().length < 2) {
       throw ApiError.badRequest("Please enter the institute name.");
     }

@@ -4,7 +4,7 @@ import { useLocation } from "react-router";
 export const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://facultykart.in").replace(/\/$/, "");
 export const SITE_NAME = "FacultyKart";
 const DEFAULT_DESCRIPTION =
-  "FacultyKart is India's premier faculty hiring marketplace. Connect top coaching institutes and schools with KYC-verified teachers for IIT-JEE, NEET, Foundation and K-12.";
+  "Find teaching jobs and hire verified faculty for IIT-JEE, NEET, Foundation and K-12. Institutes post vacancies and run demo lectures; teachers apply in one place.";
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 const upsertMeta = (attr, key, content) => {
@@ -76,6 +76,9 @@ export const useSeo = ({ title, description, path, image, type = "website", noin
     upsertMeta("property", "og:description", desc);
     upsertMeta("property", "og:url", url);
     upsertMeta("property", "og:image", img);
+    // Default image size is known; a page-specific image may differ, so drop the size hints.
+    upsertMeta("property", "og:image:width", img === DEFAULT_IMAGE ? "1200" : "");
+    upsertMeta("property", "og:image:height", img === DEFAULT_IMAGE ? "630" : "");
     upsertMeta("property", "og:locale", "en_IN");
 
     upsertMeta("name", "twitter:card", "summary_large_image");

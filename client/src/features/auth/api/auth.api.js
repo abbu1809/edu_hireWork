@@ -18,17 +18,14 @@ export const authApi = {
   revokeOtherSessions: () => http.delete("/auth/sessions/others").then((res) => res.data),
 
   /** Google consent URL. `role` is sent for new sign-ups so the account is created with it. */
-  googleUrl: ({ role, intent, popup } = {}) =>
+  googleUrl: ({ role, intent } = {}) =>
     unwrap(
       http.get("/auth/google", {
-        params: {
-          role,
-          intent,
-          ...(popup ? { popup: "1" } : {}),
-          origin: typeof window !== "undefined" ? window.location.origin : undefined,
-        },
+        params: { role, intent, origin: typeof window !== "undefined" ? window.location.origin : undefined },
       })
     ),
+  /** Exchanges the one-time Google code (PKCE verifier travels in an httpOnly cookie). */
+  exchangeOAuth: (payload) => unwrap(http.post("/auth/oauth/exchange", payload)),
   completeOAuth: (payload) => unwrap(http.post("/auth/oauth/complete", payload)),
 
   forgotPassword: (email) => http.post("/auth/forgot-password", { email }).then((res) => res.data),

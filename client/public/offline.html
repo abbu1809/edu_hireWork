@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Can't connect | FacultyKart</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#FAFAFA;color:#09090B;font-family:Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .card{width:100%;max-width:440px;background:#fff;border:1px solid #E4E4E7;border-radius:20px;padding:36px 32px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .logo{height:36px;width:auto;margin-bottom:28px}
+  .icon{width:52px;height:52px;margin:0 auto 18px;border-radius:14px;display:grid;place-items:center;background:#FEF3F2;color:#B42318}
+  h1{font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.4px}
+  p{margin-top:10px;font-size:14.5px;line-height:1.6;color:#52525B}
+  ul{margin:20px 0 0;padding:14px 16px;list-style:none;text-align:left;background:#FAFAFA;border:1px solid #E4E4E7;border-radius:12px;font-size:13.5px;color:#52525B;line-height:1.9}
+  ul li::before{content:"";display:inline-block;width:6px;height:6px;margin-right:10px;border-radius:50%;background:#A1A1AA;vertical-align:2px}
+  button{margin-top:24px;width:100%;height:42px;border:0;border-radius:10px;background:#006241;color:#fff;font:inherit;font-size:14.5px;font-weight:500;cursor:pointer}
+  button:hover{background:#00502f}
+  button:focus-visible{outline:2px solid #006241;outline-offset:2px}
+  .status{margin-top:14px;font-size:12.5px;color:#71717A;font-family:ui-monospace,"Geist Mono",monospace}
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="/logo.png" alt="FacultyKart" />
+    <div class="icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2.01-1.51"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="m2 2 20 20"/></svg>
+    </div>
+    <h1 id="title">You're offline</h1>
+    <p id="body">We can't reach FacultyKart right now. Your work is safe; this page will reload as soon as the connection is back.</p>
+    <ul>
+      <li>Check your Wi-Fi or mobile data</li>
+      <li>Turn off airplane mode or VPN</li>
+      <li>Wait a moment and try again</li>
+    </ul>
+    <button type="button" id="retry">Try again</button>
+    <div class="status" id="status" aria-live="polite"></div>
+  </main>
+  <script>
+    (function () {
+      var status = document.getElementById("status");
+      if (navigator.onLine) {
+        document.getElementById("title").textContent = "FacultyKart is unreachable";
+        document.getElementById("body").textContent = "Your internet is working, but our site isn't responding. We're probably fixing something; this page will reload when it's back.";
+      }
+      function retry() { status.textContent = "Checking…"; location.reload(); }
+      document.getElementById("retry").addEventListener("click", retry);
+      window.addEventListener("online", retry);
+      // Quiet check every 15s; reload once the site answers.
+      setInterval(function () {
+        fetch("/", { method: "HEAD", cache: "no-store" }).then(function (r) { if (r.ok) location.reload(); }).catch(function () {});
+      }, 15000);
+    })();
+  </script>
+</body>
+</html>

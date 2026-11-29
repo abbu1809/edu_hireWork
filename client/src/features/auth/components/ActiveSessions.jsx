@@ -57,7 +57,7 @@ export default function ActiveSessions() {
       notify.success(res.message);
       refetch();
     },
-    onError: (error) => notify.apiError(error, "Could not sign out that session."),
+    onError: (error) => notify.apiError(error, "Could not sign out that session"),
   });
 
   const revokeOthers = useMutation({
@@ -66,7 +66,7 @@ export default function ActiveSessions() {
       notify.success(res.message);
       refetch();
     },
-    onError: (error) => notify.apiError(error, "Could not sign out other sessions."),
+    onError: (error) => notify.apiError(error, "Could not sign out other sessions"),
   });
 
   const signOutCurrent = async () => {
@@ -111,62 +111,55 @@ export default function ActiveSessions() {
     if (!ok) return;
     await dispatch(logoutAllDevices());
     queryClient.clear();
-    notify.success("Signed out of all devices.");
+    notify.success("Signed out of all devices");
     navigate("/auth?mode=login");
   };
 
+  const ordered = [...sessions].sort((x, y) => (y.current ? 1 : 0) - (x.current ? 1 : 0) || new Date(y.lastUsedAt) - new Date(x.lastUsedAt));
+
   return (
-    <div className="card">
+    <div className="card sessions-card">
       <div className="card-header">
-        <h3 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <ShieldCheck size={18} color="var(--color-brand-green)" aria-hidden="true" /> Active Sessions
+        <h3 className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <ShieldCheck size={16} color="var(--color-brand-green)" aria-hidden="true" /> Active sessions
+          {sessions.length > 0 && <span className="mono" style={{ fontSize: 11.5, color: "var(--text-faint)", fontWeight: 400 }}>{sessions.length}</span>}
         </h3>
         {others.length > 0 && (
-          <button type="button" className="btn btn-sm btn-danger-outline" onClick={handleRevokeOthers} disabled={revokeOthers.isPending}>
-            Sign out other devices
+          <button type="button" className="btn btn-sm btn-outline" onClick={handleRevokeOthers} disabled={revokeOthers.isPending}>
+            Sign out others
           </button>
         )}
       </div>
 
-      <QueryState query={query} loadingLabel="Loading sessions...">
-        <ul style={{ listStyle: "none", display: "grid", gap: "0.6rem", marginBottom: "1rem" }}>
-          {sessions.map((s) => {
+      <QueryState query={query} loadingLabel="Loading sessions" skeleton="list">
+        {/* Scrolls once there are more than ~4 devices, so the card keeps a fixed height. */}
+        <ul className="sessions-list" aria-label="Signed-in devices">
+          {ordered.map((s) => {
             const { label, icon: Icon } = describeDevice(s.userAgent);
             return (
-              <li
-                key={s.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.85rem",
-                  padding: "0.75rem 0.9rem",
-                  borderRadius: "var(--radius-sm)",
-                  background: s.current ? "var(--color-brand-light-tint)" : "var(--color-canvas-warm)",
-                  border: s.current ? "1px solid var(--color-brand-light)" : "1px solid transparent",
-                }}
-              >
-                <span className="icon-circle" style={{ width: 38, height: 38 }} aria-hidden="true">
-                  <Icon size={18} />
+              <li key={s.id} className={`session-row${s.current ? " is-current" : ""}`}>
+                <span className="session-icon" aria-hidden="true">
+                  <Icon size={16} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: "0.92rem", display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <div style={{ fontWeight: 500, fontSize: 13.5, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     {label}
-                    {s.current && <span className="badge badge-verified">This device</span>}
+                    {s.current && <span className="badge badge-verified" style={{ fontSize: 11 }}>This device</span>}
                   </div>
-                  <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                    {s.ipAddress ? `${s.ipAddress} · ` : ""}Active {formatDateTime(s.lastUsedAt)} · Signed in {formatDateTime(s.createdAt)}
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {s.ipAddress ? `${s.ipAddress} · ` : ""}Active {formatDateTime(s.lastUsedAt)}
                   </div>
                 </div>
                 <button
                   type="button"
                   className="btn-icon"
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-error)" }}
+                  style={{ width: 30, height: 30, color: "var(--color-error)" }}
                   onClick={() => handleRevoke(s)}
                   disabled={revokeOne.isPending}
                   aria-label={`Sign out ${label}${s.current ? " (this device)" : ""}`}
                   title="Sign out"
                 >
-                  <LogOut size={17} />
+                  <LogOut size={15} />
                 </button>
               </li>
             );
@@ -174,12 +167,14 @@ export default function ActiveSessions() {
         </ul>
       </QueryState>
 
-      <button type="button" className="btn btn-sm btn-dark-outline" onClick={handleLogoutEverywhere}>
-        <LogOut size={15} aria-hidden="true" /> Sign out everywhere
-      </button>
-      <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "0.75rem" }}>
-        Sessions stay signed in for up to 30 days. Changing your password signs out all other devices.
-      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+        <button type="button" className="btn btn-sm btn-outline" style={{ alignSelf: "flex-start" }} onClick={handleLogoutEverywhere}>
+          <LogOut size={14} aria-hidden="true" /> Sign out everywhere
+        </button>
+        <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
+          Sessions stay signed in for up to 30 days. Changing your password signs out all other devices.
+        </p>
+      </div>
     </div>
   );
 }

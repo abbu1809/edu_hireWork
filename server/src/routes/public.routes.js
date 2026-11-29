@@ -8,6 +8,7 @@ const formLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: "Too m
 const router = Router();
 
 router.get("/health", PublicController.health);
+router.get("/sitemap.xml", PublicController.sitemap);
 router.get("/stats", PublicController.stats);
 router.get("/settings", PublicController.settings);
 router.get("/payment-links", PublicController.paymentLinks);

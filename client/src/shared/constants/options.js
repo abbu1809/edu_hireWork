@@ -8,26 +8,26 @@ export const SIGNUP_SUBJECTS = [
   { value: "Mathematics", label: "Mathematics" },
   { value: "Biology", label: "Biology (Botany/Zoology)" },
   { value: "English", label: "English" },
-  { value: "Social Science", label: "Social Science" },
+  { value: "Social Science", label: "Social science" },
 ];
 
 export const ACADEMIC_LEVELS = [
-  { value: "", label: "All Academic Levels" },
+  { value: "", label: "All levels" },
   { value: "IIT-JEE", label: "IIT-JEE (Main / Advanced)" },
   { value: "NEET", label: "NEET-UG Medical" },
   { value: "Foundation", label: "Foundation / Olympiads (9th-10th)" },
-  { value: "K-12", label: "K-12 Board / Senior Secondary" },
+  { value: "K-12", label: "K-12 board / senior secondary" },
 ];
 
 export const URGENCY_OPTIONS = [
   { value: "Normal", label: "Normal" },
   { value: "High", label: "High" },
-  { value: "Urgent", label: "Urgent (Immediate Joining)" },
+  { value: "Urgent", label: "Urgent (immediate joining)" },
 ];
 
 export const APPLICATION_STATUS_OPTIONS = [
   { value: "APPLIED", label: "Applied" },
-  { value: "UNDER_REVIEW", label: "Under Review" },
+  { value: "UNDER_REVIEW", label: "Under review" },
   { value: "SHORTLISTED", label: "Shortlisted" },
   { value: "INTERVIEW", label: "Interview / Demo" },
   { value: "SELECTED", label: "Selected" },
@@ -61,10 +61,10 @@ export const canTransitionApplicationStatus = (fromStatus, toStatus) => {
 };
 
 export const CONTENT_STREAMS = [
-  { id: "TEACHER_UPDATE", slug: "teacher-updates", label: "Teacher Updates", icon: "GraduationCap" },
-  { id: "INSTITUTE_UPDATE", slug: "institute-updates", label: "Institute Recruiter Hub", icon: "School" },
-  { id: "BLOG", slug: "blog", label: "Educational Blog", icon: "Newspaper" },
-  { id: "ALL", slug: "all", label: "All Topics", icon: "LayoutGrid" },
+  { id: "TEACHER_UPDATE", slug: "teacher-updates", label: "Teacher updates", icon: "GraduationCap" },
+  { id: "INSTITUTE_UPDATE", slug: "institute-updates", label: "Institute recruiter hub", icon: "School" },
+  { id: "BLOG", slug: "blog", label: "Educational blog", icon: "Newspaper" },
+  { id: "ALL", slug: "all", label: "All topics", icon: "LayoutGrid" },
 ];
 
 export const STREAM_LABELS = {

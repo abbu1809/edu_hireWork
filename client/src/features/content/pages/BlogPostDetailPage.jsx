@@ -39,23 +39,23 @@ export default function BlogPostDetailPage() {
   const handleCopy = useThrottledCallback(async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      notify.success("Link copied to clipboard!");
+      notify.success("Link copied");
     } catch {
       notify.error("Could not copy the link.");
     }
   }, 1500);
 
-  if (isLoading) return <LoadingState label="Opening Article..." />;
+  if (isLoading) return <LoadingState label="Opening article..." />;
 
   if (isError || !article) {
     return (
       <div style={{ maxWidth: "600px", margin: "5rem auto", padding: "0 1.5rem" }}>
         <EmptyState
           icon={FileText}
-          title="Article Not Found"
+          title="Article not found"
           action={
             <Link to="/content-hub" className="btn btn-primary">
-              Explore Content Hub
+              Explore the content hub
             </Link>
           }
         >
@@ -71,12 +71,12 @@ export default function BlogPostDetailPage() {
 
       <div style={{ marginBottom: "2rem" }}>
         <span className="badge badge-gold" style={{ marginBottom: "0.75rem" }}>
-          {article.category || STREAM_LABELS[article.content_type] || "Career Guide"}
+          {article.category || STREAM_LABELS[article.content_type] || "Career guide"}
         </span>
 
         <h1
           className="serif-headline"
-          style={{ fontSize: "clamp(1.85rem, 5vw, 2.6rem)", color: "var(--color-brand-house)", lineHeight: "1.25", marginBottom: "1.25rem" }}
+          style={{ fontSize: "clamp(1.85rem, 5vw, 2.6rem)", color: "var(--text-primary)", lineHeight: "1.25", marginBottom: "1.25rem" }}
         >
           {article.title}
         </h1>
@@ -93,21 +93,21 @@ export default function BlogPostDetailPage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", color: "var(--text-secondary)", fontSize: "0.9rem", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <User size={16} /> {article.author_name || "FacultyKart Editorial"}
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Calendar size={16} /> {formatDate(article.published_at || article.created_at)}
             </div>
             {article.reading_time_minutes && (
-              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Clock size={16} /> {article.reading_time_minutes} min read
               </div>
             )}
           </div>
 
           <button className="btn btn-outline btn-sm" onClick={handleCopy}>
-            <Copy size={14} /> Copy Link
+            <Copy size={14} /> Copy link
           </button>
         </div>
       </div>

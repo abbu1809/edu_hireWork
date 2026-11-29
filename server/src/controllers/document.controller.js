@@ -14,6 +14,22 @@ const RESUME_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
+// The browser sets the MIME type, so check the file's leading bytes ("magic numbers") as well.
+const SIGNATURES = {
+  "application/pdf": [[0x25, 0x50, 0x44, 0x46]],
+  "image/jpeg": [[0xff, 0xd8, 0xff]],
+  "image/png": [[0x89, 0x50, 0x4e, 0x47]],
+  "image/webp": [[0x52, 0x49, 0x46, 0x46]],
+  "application/msword": [[0xd0, 0xcf, 0x11, 0xe0]],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [[0x50, 0x4b, 0x03, 0x04]],
+};
+export const contentMatchesType = (file) => {
+  const sigs = SIGNATURES[file?.mimetype];
+  const buf = file?.buffer;
+  if (!sigs || !buf) return false;
+  return sigs.some((sig) => sig.every((byte, i) => buf[i] === byte));
+};
+
 export const DocumentController = {
   listMine: asyncHandler(async (req, res) => {
     const docs = await DocumentModel.listByUser(req.db, req.user.id);
@@ -23,6 +39,7 @@ export const DocumentController = {
   /** Uploads a file to storage, records it, and links resumes/photos to the teacher profile. */
   upload: asyncHandler(async (req, res) => {
     if (!req.file) throw ApiError.badRequest("No file selected.");
+    if (!contentMatchesType(req.file)) throw ApiError.badRequest("The file content doesn't match its type. Please upload a real PDF, image or Word file.");
     const documentType = String(req.body.documentType || "CERTIFICATE").toUpperCase();
     if (!DOCUMENT_TYPES.includes(documentType)) throw ApiError.badRequest("Invalid document type.");
 
@@ -77,7 +94,7 @@ export const DocumentController = {
   /** Returns a short-lived URL to open a private document. */
   getUrl: asyncHandler(async (req, res) => {
     const document = await DocumentModel.findById(req.db, req.params.id);
-    if (!document) throw ApiError.notFound("Document not found.");
+    if (!document || document.user_id !== req.user.id) throw ApiError.notFound("Document not found.");
     const url = await StorageService.resolveUrl(req.db, bucketForDocumentType(document.document_type), document.file_url);
     if (!url) throw ApiError.notFound("This file is no longer available.");
     res.json({ success: true, data: { url } });

@@ -8,7 +8,9 @@ import { formatCurrency } from "@/shared/utils/format";
 import { useThrottledCallback } from "@/shared/hooks/useThrottledCallback";
 
 /** "Unlock contact" for institutes; sign-up prompt for guests; hidden for other roles. */
-export default function UnlockAction({ teacher, isUnlocked = false, label }) {
+export default function UnlockAction({ teacher, isUnlocked = false, label, compact = false }) {
+  const size = compact ? "btn-sm" : "";
+  const width = compact ? undefined : { width: "100%" };
   const { currentUser, role } = useAuth();
   const dispatch = useDispatch();
   const { data: config } = usePaymentConfig();
@@ -16,27 +18,27 @@ export default function UnlockAction({ teacher, isUnlocked = false, label }) {
 
   if (!currentUser) {
     return (
-      <Link to="/auth?mode=signup&role=institute" className="btn btn-outline" style={{ width: "100%" }}>
-        View Profile & Unlock
+      <Link to="/auth?mode=signup&role=institute" className={`btn btn-outline ${size}`} style={width}>
+        Sign up to unlock contact
       </Link>
     );
   }
   if (role !== "institute") return null;
   if (isUnlocked) {
     return (
-      <Link to="/institute/unlocked" className="btn btn-outline" style={{ width: "100%" }}>
-        <CheckCircle2 size={16} aria-hidden="true" /> Unlocked — View Contact
+      <Link to="/institute/unlocked" className={`btn btn-outline ${size}`} style={width}>
+        <CheckCircle2 size={15} aria-hidden="true" /> {compact ? "Unlocked" : "Unlocked, view contact"}
       </Link>
     );
   }
 
   return (
     <button
-      className="btn btn-primary"
-      style={{ width: "100%" }}
+      className={`btn btn-primary ${size}`}
+      style={width}
       onClick={openUnlock}
     >
-      <Unlock size={16} /> {label || `Unlock Contact${config?.unlockFee ? ` (${formatCurrency(config.unlockFee)})` : ""}`}
+      <Unlock size={15} /> {label || `Unlock contact${config?.unlockFee ? ` · ${formatCurrency(config.unlockFee)}` : ""}`}
     </button>
   );
 }

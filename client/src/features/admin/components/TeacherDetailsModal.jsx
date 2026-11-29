@@ -30,13 +30,13 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
   if (!teacherId) return null;
 
   return (
-    <Modal title="Educator Profile & KYC Audit" onClose={onClose} maxWidth="800px">
+    <Modal title="Educator profile & KYC audit" onClose={onClose} maxWidth="800px">
       {isLoading ? (
         <div style={{ padding: "2rem", textAlign: "center", color: "var(--text-secondary)" }}>
           Loading educator details and documents...
         </div>
       ) : error || !teacher ? (
-        <div style={{ padding: "2rem", textAlign: "center", color: "var(--danger-color, #e53e3e)" }}>
+        <div style={{ padding: "2rem", textAlign: "center", color: "var(--danger-color, var(--color-error))" }}>
           {error?.message || "Failed to load educator details."}
         </div>
       ) : (
@@ -44,20 +44,20 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
           {/* Header Card */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem", borderBottom: "1px solid var(--border-color)", paddingBottom: "1rem" }}>
             <div>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: "700", margin: "0 0 0.25rem" }}>{teacher.name}</h2>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 600, margin: "0 0 0.25rem" }}>{teacher.name}</h2>
               <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                 {teacher.email && (
-                  <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                     <Mail size={14} /> {teacher.email}
                   </span>
                 )}
                 {teacher.phone && (
-                  <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                     <Phone size={14} /> {teacher.phone}
                   </span>
                 )}
                 {teacher.city && (
-                  <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
                     <MapPin size={14} /> {teacher.city}{teacher.state ? `, ${teacher.state}` : ""}
                   </span>
                 )}
@@ -75,25 +75,25 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
 
           {/* Quick Metrics Grid */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0.75rem" }}>
-            <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-              <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Primary Subject</div>
-              <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>{teacher.primary_subject || "Not specified"}</div>
+            <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+              <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Primary subject</div>
+              <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>{teacher.primary_subject || "Not specified"}</div>
             </div>
-            <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+            <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
               <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Experience</div>
-              <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>{teacher.experience_years != null ? `${teacher.experience_years} Years` : "—"}</div>
+              <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>{teacher.experience_years != null ? `${teacher.experience_years} Years` : "—"}</div>
             </div>
-            <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-              <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Current Organization</div>
-              <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>{teacher.current_organization || "Not specified"}</div>
+            <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+              <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Current organization</div>
+              <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>{teacher.current_organization || "Not specified"}</div>
             </div>
-            <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+            <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
               <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Designation</div>
-              <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>{teacher.current_designation || "—"}</div>
+              <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>{teacher.current_designation || "—"}</div>
             </div>
-            <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-              <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Expected Salary / CTC</div>
-              <div style={{ fontWeight: "600", marginTop: "0.2rem" }}>
+            <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+              <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Expected salary / CTC</div>
+              <div style={{ fontWeight: "600", marginTop: "0.25rem" }}>
                 {teacher.expected_ctc || (teacher.expected_salary ? formatCurrency(teacher.expected_salary) : "—")}
               </div>
             </div>
@@ -102,8 +102,8 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
           {/* Secondary Subjects & Bio */}
           {teacher.secondary_subjects?.length > 0 && (
             <div>
-              <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "0.4rem" }}>Secondary Subjects</h4>
-              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+              <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "0.5rem" }}>Secondary subjects</h4>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                 {teacher.secondary_subjects.map((s, idx) => (
                   <span key={idx} className="badge badge-role">{s}</span>
                 ))}
@@ -113,7 +113,7 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
 
           {teacher.bio && (
             <div>
-              <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "0.4rem" }}>Professional Summary</h4>
+              <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "0.5rem" }}>Professional summary</h4>
               <p style={{ fontSize: "0.9rem", lineHeight: "1.5", margin: 0, whiteSpace: "pre-wrap" }}>{teacher.bio}</p>
             </div>
           )}
@@ -121,8 +121,8 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
           {/* Qualifications & Demo Link */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
             {(teacher.qualification || teacher.qualifications) && (
-              <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: "600", fontSize: "0.85rem", marginBottom: "0.3rem" }}>
+              <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: "600", fontSize: "0.85rem", marginBottom: "0.25rem" }}>
                   <GraduationCap size={16} /> Qualifications
                 </div>
                 <div style={{ fontSize: "0.85rem" }}>
@@ -134,18 +134,18 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
             )}
 
             {teacher.demo_video_url && (
-              <div style={{ background: "var(--surface-sunken, #f8fafc)", padding: "0.75rem", borderRadius: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: "600", fontSize: "0.85rem", marginBottom: "0.3rem" }}>
-                  <Video size={16} /> Demo Lecture Link
+              <div style={{ background: "var(--surface-sunken, var(--color-surface-cool))", padding: "0.75rem", borderRadius: "8px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: "600", fontSize: "0.85rem", marginBottom: "0.25rem" }}>
+                  <Video size={16} /> Demo lecture link
                 </div>
                 <a
-                  href={teacher.demo_video_url}
+                  href={/^https?:\/\//i.test(teacher.demo_video_url || "") ? teacher.demo_video_url : undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-outline btn-sm"
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", marginTop: "0.25rem" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", marginTop: "0.25rem" }}
                 >
-                  <ExternalLink size={14} /> Watch Demo Lecture
+                  <ExternalLink size={14} /> Watch demo lecture
                 </a>
               </div>
             )}
@@ -154,7 +154,7 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
           {/* Uploaded Documents Section */}
           <div style={{ borderTop: "1px solid var(--border-color)", paddingTop: "1rem" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-              <h3 style={{ fontSize: "1rem", fontWeight: "700", display: "flex", alignItems: "center", gap: "0.4rem", margin: 0 }}>
+              <h3 style={{ fontSize: "1rem", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem", margin: 0 }}>
                 <FileText size={18} color="var(--primary-color)" /> Uploaded Documents & Credentials ({((teacher.documents?.length || 0) + (teacher.resume_signed_url ? 1 : 0))})
               </h3>
               <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>Verify credentials prior to approving KYC</span>
@@ -163,12 +163,12 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               {/* Profile Resume */}
               {teacher.resume_signed_url && (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.75rem 1rem", background: "var(--surface-sunken, #f8fafc)", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.75rem 1rem", background: "var(--surface-sunken, var(--color-surface-cool))", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <FileText size={20} color="var(--primary-color)" />
                     <div>
-                      <div style={{ fontWeight: "600", fontSize: "0.9rem" }}>Curriculum Vitae / Resume</div>
-                      <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Main Teacher Resume</div>
+                      <div style={{ fontWeight: "600", fontSize: "0.9rem" }}>Curriculum vitae / resume</div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Main teacher resume</div>
                     </div>
                   </div>
                   <a
@@ -176,9 +176,9 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-primary btn-sm"
-                    style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                   >
-                    <ExternalLink size={14} /> View Document
+                    <ExternalLink size={14} /> View document
                   </a>
                 </div>
               )}
@@ -186,12 +186,12 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
               {/* Other Documents */}
               {teacher.documents && teacher.documents.length > 0 ? (
                 teacher.documents.map((doc) => (
-                  <div key={doc.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", padding: "0.75rem 1rem", background: "var(--surface-sunken, #f8fafc)", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                  <div key={doc.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", padding: "0.75rem 1rem", background: "var(--surface-sunken, var(--color-surface-cool))", borderRadius: "8px", border: "1px solid var(--border-color)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <FileText size={20} color="var(--primary-color)" />
                       <div>
                         <div style={{ fontWeight: "600", fontSize: "0.9rem" }}>{doc.name || doc.file_name || doc.document_type}</div>
-                        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginTop: "0.15rem", flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginTop: "0.25rem", flexWrap: "wrap" }}>
                           <span className="badge badge-role" style={{ fontSize: "0.7rem" }}>{doc.document_type}</span>
                           <span className={`badge ${DOC_STATUS_BADGE[doc.status] || "badge-pending"}`} style={{ fontSize: "0.7rem" }}>
                             {doc.status || "Pending"}
@@ -200,7 +200,7 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
                         </div>
                       </div>
                     </div>
-                    <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                       {doc.status !== "Approved" && (
                         <button
                           type="button"
@@ -229,7 +229,7 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn btn-outline btn-sm"
-                          style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                          style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                         >
                           <ExternalLink size={14} /> View
                         </a>
@@ -240,7 +240,7 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
                   </div>
                 ))
               ) : !teacher.resume_signed_url ? (
-                <div style={{ padding: "1.25rem", textAlign: "center", background: "var(--surface-sunken, #f8fafc)", borderRadius: "8px", color: "var(--text-secondary)", fontSize: "0.85rem" }}>
+                <div style={{ padding: "1.25rem", textAlign: "center", background: "var(--surface-sunken, var(--color-surface-cool))", borderRadius: "8px", color: "var(--text-secondary)", fontSize: "0.85rem" }}>
                   No documents have been uploaded by this teacher yet.
                 </div>
               ) : null}
@@ -249,8 +249,8 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
 
           {/* Verification Reason / History if present */}
           {teacher.verification_reason && (
-            <div style={{ padding: "0.75rem", borderRadius: "8px", background: "#fef2f2", border: "1px solid #fecaca", fontSize: "0.85rem", color: "#991b1b" }}>
-              <strong>Last Decision Reason:</strong> {teacher.verification_reason}
+            <div style={{ padding: "0.75rem", borderRadius: "8px", background: "var(--color-error-bg)", border: "1px solid rgba(200, 32, 20, 0.2)", fontSize: "0.85rem", color: "var(--color-error)" }}>
+              <strong>Last decision reason:</strong> {teacher.verification_reason}
             </div>
           )}
 
@@ -260,9 +260,9 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
               className="btn btn-danger-outline btn-sm"
               disabled={actions.pending}
               onClick={() => actions.deleteEntity(teacher, onClose)}
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
             >
-              <Trash2 size={14} /> Delete Profile
+              <Trash2 size={14} /> Delete profile
             </button>
 
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -288,7 +288,7 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
                     className="btn btn-primary btn-sm"
                     disabled={actions.pending}
                     onClick={() => actions.setVerification(teacher, "Verified")}
-                    style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                   >
                     <CheckCircle size={14} /> Approve KYC
                   </button>
@@ -297,7 +297,7 @@ export default function TeacherDetailsModal({ teacherId, onClose }) {
                       className="btn btn-danger-outline btn-sm"
                       disabled={actions.pending}
                       onClick={() => actions.setVerification(teacher, "Rejected")}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                      style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                     >
                       <XCircle size={14} /> Reject KYC
                     </button>

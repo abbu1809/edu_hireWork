@@ -1,5 +1,6 @@
 import axios from "axios";
 import { tokenStorage } from "./tokenStorage";
+import { getNetworkState, setNetworkState } from "./networkStatus";
 
 // Use same-origin /api proxy on facultykart.in (Vercel rewrite) so httpOnly
 // refresh cookies stay first-party and are never blocked by browser 3rd-party cookie rules.
@@ -123,9 +124,18 @@ http.interceptors.request.use((config) => {
 // Endpoints whose 401 means "wrong credentials / no session", not "access token expired".
 const NO_RETRY = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/oauth/complete", "/auth/otp", "/auth/forgot-password", "/auth/reset-password", "/auth/logout", "/auth/config", "/auth/google"];
 
+// No response at all, or a gateway error page instead of our JSON, means the API can't be reached.
+const isUnreachable = (error) =>
+  (!error.response && error.code !== "ERR_CANCELED" && !!error.request) ||
+  ([502, 503, 504].includes(error.response?.status) && typeof error.response?.data !== "object");
+
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (getNetworkState() === "unreachable") setNetworkState("ok");
+    return response;
+  },
   async (error) => {
+    if (isUnreachable(error)) setNetworkState("unreachable");
     const original = error.config;
     const status = error.response?.status;
     const skip = !original || original._retry || NO_RETRY.some((path) => original.url?.startsWith(path));
