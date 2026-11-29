@@ -9,7 +9,7 @@
       "destination": "https://eduhire-api-1nqx.onrender.com/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],

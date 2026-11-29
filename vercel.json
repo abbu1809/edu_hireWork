@@ -7,7 +7,7 @@
       "destination": "https://eduhire-api-1nqx.onrender.com/api/sitemap.xml"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],

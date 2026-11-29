@@ -17,20 +17,21 @@
 - **Levels Covered:** JEE Main & Advanced, NEET-UG, NTSE, KVPY, Olympiads, Class 9–12 Board Exams.
 
 ## Public Indexable Pages
-- Home: https://facultykart.in/
-- Teaching Vacancies & Jobs: https://facultykart.in/careers
-- Vacancy Detail: https://facultykart.in/careers/{id}
-- Verified Faculty Directory: https://facultykart.in/faculty
-- Faculty Profile: https://facultykart.in/faculty/{id}
-- Partner Institutes: https://facultykart.in/institutes
-- Content Hub & Career Guides: https://facultykart.in/content-hub
-- Teacher Updates Stream: https://facultykart.in/teacher-updates
-- Institute Recruiter Stream: https://facultykart.in/institute-updates
-- Educational Blog: https://facultykart.in/blog
-- About Us: https://facultykart.in/about
-- Contact & Regional Desks: https://facultykart.in/contact
+- [Home](https://facultykart.in/)
+- [Teaching Vacancies & Jobs](https://facultykart.in/careers): each vacancy has its own page at /careers/{id}
+- [Verified Faculty Directory](https://facultykart.in/faculty): each public profile is at /faculty/{id}
+- [Partner Institutes](https://facultykart.in/institutes)
+- [Content Hub & Career Guides](https://facultykart.in/content-hub)
+- [Teacher Updates Stream](https://facultykart.in/teacher-updates)
+- [Institute Recruiter Stream](https://facultykart.in/institute-updates)
+- [Educational Blog](https://facultykart.in/blog)
+- [About Us](https://facultykart.in/about)
+- [Contact & Regional Desks](https://facultykart.in/contact)
 
 ## Legal & Compliance
-- Privacy Policy: https://facultykart.in/privacy
-- Terms of Service: https://facultykart.in/terms
-- Disclaimer: https://facultykart.in/disclaimer
+- [Privacy Policy](https://facultykart.in/privacy)
+- [Terms of Service](https://facultykart.in/terms)
+- [Disclaimer](https://facultykart.in/disclaimer)
+
+## Optional
+- [Full details](https://facultykart.in/llms-full.txt): longer description of FacultyKart for AI assistants
