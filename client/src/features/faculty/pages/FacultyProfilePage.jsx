@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { Check, PlayCircle } from "lucide-react";
+import { BookOpen, Briefcase, Check, GraduationCap, MapPin, PlayCircle } from "lucide-react";
 import { useFacultyProfile } from "../hooks/useFaculty";
 import UnlockAction from "../components/UnlockAction";
 import { ShortlistButton } from "../components/TeacherCard";
@@ -65,6 +65,13 @@ export default function FacultyProfilePage() {
   const city = teacher.city || teacher.preferred_location;
   const [status] = teacherStatus(teacher);
   const history = historyOf(teacher);
+  const verified = isVerifiedProfile(teacher);
+  const meta = [
+    [BookOpen, subject && `${subject} faculty`],
+    [GraduationCap, track],
+    [MapPin, city],
+    [Briefcase, teacher.experience_years != null && `${teacher.experience_years} yrs experience`],
+  ].filter(([, text]) => text);
   const facts = [
     ["Experience", teacher.experience_years != null ? `${teacher.experience_years} years` : teacher.experience_range],
     ["Based in", city],
@@ -89,30 +96,41 @@ export default function FacultyProfilePage() {
 
       <section className="fk-container" style={{ paddingTop: 20 }}>
         <div className="profile-cover">
-          <div className="dark-panel banner" />
-          <div className="info" style={{ justifyContent: "space-between" }}>
-            <div style={{ display: "flex", gap: 18, alignItems: "flex-end", flexWrap: "wrap" }}>
-              <div className="profile-portrait">
-                {teacher.profile_photo_url && !photoFailed ? (
-                  <img src={teacher.profile_photo_url} alt={teacher.name} onError={() => setPhotoFailed(true)} />
-                ) : (
-                  initialsOf(teacher.name)
-                )}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 4 }}>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {isVerifiedProfile(teacher) && <span className="badge badge-verified"><Check size={12} aria-hidden="true" /> KYC verified</span>}
-                  {status === "Open to offers" && <span className="badge badge-pending">Open to offers</span>}
+          <div className="dark-panel banner" aria-hidden="true">
+            {subject && <span className="banner-word">{subject}</span>}
+          </div>
+          <div className="info">
+            <div className="profile-top">
+              <div className="profile-portrait-wrap">
+                <div className="profile-portrait">
+                  {teacher.profile_photo_url && !photoFailed ? (
+                    <img src={teacher.profile_photo_url} alt={teacher.name} width="112" height="112" onError={() => setPhotoFailed(true)} />
+                  ) : (
+                    initialsOf(teacher.name)
+                  )}
                 </div>
-                <h1 style={{ fontSize: "clamp(26px,3.4vw,34px)" }}>{teacher.name}</h1>
-                <span style={{ fontSize: 14.5, color: "var(--text-muted)" }}>
-                  {[subject && `${subject} faculty`, track, city].filter(Boolean).join(" · ")}
-                </span>
+                {verified && <span className="portrait-badge" title="KYC verified"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>}
+              </div>
+              <div className="profile-actions">
+                <UnlockAction teacher={teacher} compact />
+                <ShortlistButton teacher={teacher} size="md" />
               </div>
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <UnlockAction teacher={teacher} compact />
-              <ShortlistButton teacher={teacher} size="md" />
+
+            <div className="profile-id">
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {verified && <span className="badge badge-verified"><Check size={12} aria-hidden="true" /> KYC verified</span>}
+                {status === "Open to offers" && <span className="badge badge-pending">Open to offers</span>}
+              </div>
+              <h1 style={{ fontSize: "clamp(26px,3.4vw,36px)", letterSpacing: "-0.035em", lineHeight: 1.1 }}>{teacher.name}</h1>
+              {teacher.headline && <p className="profile-headline">{teacher.headline}</p>}
+              {meta.length > 0 && (
+                <ul className="profile-meta">
+                  {meta.map(([Icon, text]) => (
+                    <li key={text}><Icon size={15} aria-hidden="true" />{text}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </div>
