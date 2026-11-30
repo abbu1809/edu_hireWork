@@ -341,6 +341,10 @@ h4 { font-weight: 600; }
 .site-footer-contact { display: inline-flex; align-items: flex-start; gap: 8px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .site-footer-contact svg { flex-shrink: 0; margin-top: 2px; color: var(--text-muted); }
 a.site-footer-contact:hover { color: var(--color-brand-green); }
+.site-footer-social { display: flex; gap: 8px; margin-top: 4px; }
+.site-footer-social a { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--border-color); border-radius: 9px; background: #fff; color: var(--text-secondary); transition: color 0.15s, border-color 0.15s; }
+.site-footer-social a:hover { color: var(--color-brand-green); border-color: var(--color-brand-tint-border-2); }
+.site-footer-social a:focus-visible { outline: 2px solid var(--color-brand-green); outline-offset: 2px; }
 .site-footer-brand .brand-mark { gap: 8px; font-weight: 600; font-size: 15px; }
 .site-footer-brand .brand-tile { width: 22px; height: 22px; border-radius: 6px; font-size: 12px; box-shadow: none; }
 .site-footer-bottom {
@@ -349,6 +353,15 @@ a.site-footer-contact:hover { color: var(--color-brand-green); }
 }
 .site-footer-bottom a { color: var(--text-faint); }
 .site-footer-bottom a:hover { color: var(--text-primary); }
+.site-footer-credit { display: inline-flex; align-items: center; gap: 6px; }
+.site-footer-credit-name { color: var(--text-secondary); font-weight: 500; }
+.site-footer-credit a { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; }
+.site-footer-credit a:focus-visible { outline: 2px solid var(--color-brand-green); outline-offset: 1px; }
+/* Desktop: copyright left, credit dead centre, legal links right. Phones keep the wrapping flex row. */
+@media (min-width: 768px) {
+  .site-footer-bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .site-footer-bottom > :last-child { justify-self: end; }
+}
 
 /* ==============================================================================
    Cards & surfaces

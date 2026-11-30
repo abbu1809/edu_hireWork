@@ -9,7 +9,7 @@ import { useShortlist } from "@/shared/hooks/useLocalSet";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useSeo } from "@/shared/seo/useSeo";
 import { breadcrumbSchema, itemListSchema } from "@/shared/seo/schema";
-import { SUBJECTS } from "@/shared/constants/options";
+import { POPULAR_SUBJECTS } from "@/shared/constants/options";
 import { TRACKS, teacherTrack } from "@/shared/utils/subject";
 import { useIncremental } from "@/shared/hooks/useListWindow";
 import { LoadMore } from "@/shared/components/ui/Pager";
@@ -180,7 +180,7 @@ export default function FacultyDirectoryPage() {
             paddingBottom: 2,
           }}
         >
-          {["", ...SUBJECTS].map((s) => (
+          {["", ...POPULAR_SUBJECTS].map((s) => (
             <button
               key={s || "all"}
               type="button"

@@ -1,4 +1,7 @@
 # Robots.txt for FacultyKart (https://facultykart.in)
+# One group for every crawler, including AI search and answer engines (GPTBot, OAI-SearchBot,
+# ClaudeBot, PerplexityBot, Google-Extended, Applebot). A bot named in its own group would
+# ignore these rules, so keep everything here.
 User-agent: *
 Allow: /
 # Private portals and account flows ($ = exact match)
@@ -11,30 +14,5 @@ Disallow: /auth
 Disallow: /notifications
 Disallow: /unsubscribe
 Disallow: /api/
-
-# Answer Engine Optimization (AEO) - Allow AI search engines to index public information
-User-agent: GPTBot
-Allow: /
-Disallow: /teacher/
-Disallow: /institute/
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: ClaudeBot
-Allow: /
-Disallow: /teacher/
-Disallow: /institute/
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: PerplexityBot
-Allow: /
-Disallow: /teacher/
-Disallow: /institute/
-Disallow: /admin/
-Disallow: /api/
-
-User-agent: Google-Extended
-Allow: /
 
 Sitemap: https://facultykart.in/sitemap.xml

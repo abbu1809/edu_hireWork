@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, Upload, FileText, Trash2, ExternalLink, Camera } from "lucide-react";
+import { ShieldCheck, Upload, FileText, Trash2, ExternalLink, Camera, Plus, X } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { teacherApi } from "../api/teacher.api";
 import { useDeleteDocument, useMyDocuments, useUpdateTeacherProfile, useUploadDocument } from "../hooks/useTeacher";
@@ -27,6 +27,7 @@ const toForm = (user) => ({
   name: user?.name || "",
   phone: user?.phone || "",
   primary_subject: user?.primary_subject || user?.subjects?.[0] || "",
+  subjects: user?.subjects || [],
   qualification: user?.qualification || "",
   experience_years: user?.experience_years ?? "",
   current_organization: user?.current_organization || "",
@@ -58,6 +59,46 @@ function UploadButton({ label, accept, documentType, uploadingType, onUpload, va
   );
 }
 
+/** Chosen subjects as removable chips, plus a search box to add from the full list (93 chips would swamp the form). */
+function SubjectPicker({ value, onChange }) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const matches = needle ? SUBJECTS.filter((s) => !value.includes(s) && s.toLowerCase().includes(needle)).slice(0, 12) : [];
+  const add = (s) => { onChange([...value, s]); setQuery(""); };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {value.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {value.map((s) => (
+            <button key={s} type="button" className="chip chip-select" aria-pressed="true" aria-label={`Remove ${s}`} onClick={() => onChange(value.filter((x) => x !== s))}>
+              {s} <X size={13} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+      <input
+        id="tp-subjects"
+        type="search"
+        className="input-field"
+        placeholder="Search subjects, e.g. Economics, Sanskrit, Robotics"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (matches[0]) add(matches[0]); } }}
+        autoComplete="off"
+      />
+      {needle && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {matches.length ? matches.map((s) => (
+            <button key={s} type="button" className="chip" onClick={() => add(s)}>
+              <Plus size={13} aria-hidden="true" /> {s}
+            </button>
+          )) : <span style={{ fontSize: 13, color: "var(--text-muted)" }}>No match. Pick &quot;Other&quot; if your subject isn&apos;t listed.</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function TeacherProfilePage() {
   useDocumentTitle("Profile & KYC");
   const { currentUser } = useAuth();
@@ -80,6 +121,8 @@ export default function TeacherProfilePage() {
     if (profileForm.name.trim().length < 2) return notify.error("Please enter your full name.");
     const payload = { ...profileForm, experience_years: profileForm.experience_years === "" ? undefined : Number(profileForm.experience_years) };
     if (!payload.primary_subject) delete payload.primary_subject;
+    // Primary subject always counts as one of the subjects taught (job matching searches `subjects`).
+    payload.subjects = [...new Set([profileForm.primary_subject, ...profileForm.subjects].filter(Boolean))];
     updateProfile.mutate(payload, {
       onSuccess: () => notify.success("Faculty profile updated"),
       onError: (error) => notify.apiError(error, "Failed to update profile."),
@@ -188,6 +231,13 @@ export default function TeacherProfilePage() {
                 value={profileForm.headline}
                 onChange={set("headline")}
               />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="tp-subjects">
+                Subjects you teach
+              </label>
+              <SubjectPicker value={profileForm.subjects} onChange={(subjects) => setProfileForm({ ...profileForm, subjects })} />
             </div>
 
             <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">

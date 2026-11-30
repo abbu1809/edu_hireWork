@@ -12,7 +12,7 @@ import { notify } from "@/shared/utils/notify";
 import { getErrorMessage } from "@/shared/api/httpClient";
 import { homePathForRole } from "@/shared/utils/format";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { SIGNUP_SUBJECTS } from "@/shared/constants/options";
+import { POPULAR_SUBJECTS, SUBJECTS } from "@/shared/constants/options";
 
 const MODES = ["login", "signup", "forgot", "reset_password"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -42,7 +42,7 @@ export default function AuthPage({ forcedMode }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
-  const [subject, setSubject] = useState(SIGNUP_SUBJECTS[0].value);
+  const [subject, setSubject] = useState(POPULAR_SUBJECTS[0]);
   const [recoveryToken, setRecoveryToken] = useState(null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -335,8 +335,8 @@ export default function AuthPage({ forcedMode }) {
                         <div className="form-group" style={{ margin: 0 }}>
                           <label className="form-label" htmlFor="auth-subject">Subject</label>
                           <select id="auth-subject" className="input-select" value={subject} onChange={(e) => setSubject(e.target.value)}>
-                            {SIGNUP_SUBJECTS.map((s) => (
-                              <option key={s.value} value={s.value}>{s.label}</option>
+                            {SUBJECTS.map((s) => (
+                              <option key={s} value={s}>{s}</option>
                             ))}
                           </select>
                         </div>

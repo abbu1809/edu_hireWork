@@ -7,7 +7,7 @@ import { DashboardHeader } from "@/shared/components/layout/DashboardLayout";
 import QueryState from "@/shared/components/QueryState";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { SUBJECTS } from "@/shared/constants/options";
+import { POPULAR_SUBJECTS } from "@/shared/constants/options";
 import { useIncremental } from "@/shared/hooks/useListWindow";
 import { LoadMore } from "@/shared/components/ui/Pager";
 
@@ -56,7 +56,7 @@ export default function InstituteTalentPage() {
             paddingBottom: 2,
           }}
         >
-          {["", ...SUBJECTS].map((s) => (
+          {["", ...POPULAR_SUBJECTS].map((s) => (
             <button
               key={s || "all"}
               type="button"

@@ -39,7 +39,31 @@ export const websiteSchema = () => ({
   },
 });
 
-const EMPLOYMENT_TYPES = { "Full-Time": "FULL_TIME", "Part-Time": "PART_TIME", Contract: "CONTRACTOR" };
+/**
+ * Turns free-text salary ("₹18 LPA - ₹24 LPA", "8-12 LPA", "₹40,000 - 60,000 per month") into
+ * schema.org MonetaryAmount. Anything it can't read confidently returns undefined (omitted, never guessed).
+ */
+export const parseSalary = (text) => {
+  const s = String(text || "").toLowerCase().replace(/,/g, "");
+  const nums = (s.match(/\d+(?:\.\d+)?/g) || []).map(Number).slice(0, 2);
+  if (!nums.length) return undefined;
+  let unit, factor = 1;
+  if (/lpa|lakh|lac|\bl\b/.test(s)) { unit = "YEAR"; factor = 100000; }
+  else if (/month|\bpm\b|\/m\b|p\.m/.test(s)) unit = "MONTH";
+  else if (/year|annum|\bpa\b|p\.a/.test(s)) unit = "YEAR";
+  else return undefined;
+  const [min, max = min] = nums.map((n) => Math.round(n * factor));
+  if (!(min > 0) || max < min) return undefined;
+  return {
+    "@type": "MonetaryAmount",
+    currency: "INR",
+    value: max === min
+      ? { "@type": "QuantitativeValue", unitText: unit, value: min }
+      : { "@type": "QuantitativeValue", unitText: unit, minValue: min, maxValue: max },
+  };
+};
+
+const EMPLOYMENT_TYPES ={ "Full-Time": "FULL_TIME", "Part-Time": "PART_TIME", Contract: "CONTRACTOR" };
 
 /** Google for Jobs / answer-engine friendly vacancy markup. */
 export const jobPostingSchema = (v) =>
@@ -56,6 +80,8 @@ export const jobPostingSchema = (v) =>
       address: clean({ "@type": "PostalAddress", addressLocality: v.city, streetAddress: v.location, addressCountry: "IN" }),
     },
     occupationalCategory: v.subject ? `${v.subject} Teacher` : undefined,
+    baseSalary: parseSalary(v.salary_range),
+    industry: "Education",
     // Google reads experience as months; free text is ignored.
     experienceRequirements: Number.isFinite(parseFloat(v.min_experience))
       ? { "@type": "OccupationalExperienceRequirements", monthsOfExperience: Math.round(parseFloat(v.min_experience) * 12) }

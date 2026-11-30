@@ -4,12 +4,12 @@ import Modal from "@/shared/components/Modal";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCreateVacancy, useUpdateVacancy } from "../hooks/useVacancies";
 import { notify } from "@/shared/utils/notify";
-import { SUBJECTS, URGENCY_OPTIONS } from "@/shared/constants/options";
+import { POPULAR_SUBJECTS, SUBJECTS, URGENCY_OPTIONS } from "@/shared/constants/options";
 import { ShieldAlert, ArrowRight } from "lucide-react";
 
 const empty = (city = "") => ({
   title: "",
-  subject: SUBJECTS[0],
+  subject: POPULAR_SUBJECTS[0],
   city,
   classes: "",
   board: "",

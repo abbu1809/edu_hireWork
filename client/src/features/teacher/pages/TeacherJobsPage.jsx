@@ -9,7 +9,7 @@ import ProfileCompletionCard from "@/shared/components/ProfileCompletionCard";
 import QueryState from "@/shared/components/QueryState";
 import { useSavedJobs } from "@/shared/hooks/useLocalSet";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { SUBJECTS } from "@/shared/constants/options";
+import { POPULAR_SUBJECTS } from "@/shared/constants/options";
 import { useIncremental } from "@/shared/hooks/useListWindow";
 import { LoadMore } from "@/shared/components/ui/Pager";
 
@@ -47,7 +47,7 @@ export default function TeacherJobsPage() {
   useDocumentTitle("Saved & matching jobs");
   const { currentUser } = useAuth();
   const [q, setQ] = useState("");
-  const [subject, setSubject] = useState(SUBJECTS.includes(currentUser?.primary_subject) ? currentUser.primary_subject : "");
+  const [subject, setSubject] = useState(POPULAR_SUBJECTS.includes(currentUser?.primary_subject) ? currentUser.primary_subject : "");
   const saved = useSavedJobs();
   const query = useActiveVacancies({});
   const all = query.data || [];
@@ -70,7 +70,7 @@ export default function TeacherJobsPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <SectionHead title="Matching vacancies">
             <div className="segmented" role="tablist" aria-label="Subject" style={{ marginLeft: "auto" }}>
-              {["", ...SUBJECTS].map((s) => (
+              {["", ...POPULAR_SUBJECTS].map((s) => (
                 <button key={s || "all"} type="button" role="tab" aria-selected={subject === s} onClick={() => setSubject(s)}>
                   {s || "All"}
                 </button>

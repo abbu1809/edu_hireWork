@@ -7,7 +7,7 @@ import SubjectAvatar from "@/shared/components/ui/SubjectAvatar";
 import { useSavedJobs } from "@/shared/hooks/useLocalSet";
 import { useSeo } from "@/shared/seo/useSeo";
 import { breadcrumbSchema, itemListSchema } from "@/shared/seo/schema";
-import { SUBJECTS } from "@/shared/constants/options";
+import { POPULAR_SUBJECTS } from "@/shared/constants/options";
 import { TRACKS, timeAgo, vacancyTrack } from "@/shared/utils/subject";
 import { useIncremental } from "@/shared/hooks/useListWindow";
 import { LoadMore } from "@/shared/components/ui/Pager";
@@ -58,7 +58,7 @@ export default function CareersPage() {
   const query = useActiveVacancies({});
   const all = useMemo(() => (query.data || []).map((v) => ({ ...v, level: vacancyTrack(v) })), [query.data]);
   const cities = useMemo(() => [...new Set(all.map((v) => v.city).filter(Boolean))].sort(), [all]);
-  const subjects = useMemo(() => [...new Set([...SUBJECTS, ...all.map((v) => v.subject).filter(Boolean)])], [all]);
+  const subjects = useMemo(() => [...new Set([...POPULAR_SUBJECTS, ...all.map((v) => v.subject).filter(Boolean)])], [all]);
 
   const matches = (v, except) =>
     FILTER_KEYS.every((k) => k === except || !filters[k] || String(v[k]).toLowerCase() === filters[k].toLowerCase());

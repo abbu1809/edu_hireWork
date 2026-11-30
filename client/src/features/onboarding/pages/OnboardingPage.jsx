@@ -8,7 +8,7 @@ import { useCreateVacancy } from "@/features/vacancies/hooks/useVacancies";
 import { BrandMark } from "@/shared/components/layout/Navbar";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { notify } from "@/shared/utils/notify";
-import { SIGNUP_SUBJECTS, SUBJECTS } from "@/shared/constants/options";
+import { POPULAR_SUBJECTS, SUBJECTS } from "@/shared/constants/options";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const csv = (v) => (Array.isArray(v) ? v.join(", ") : v || "");
@@ -34,7 +34,7 @@ const TEACHER_STEPS = [
     desc: "Pick the exam tracks and subjects you teach so the right vacancies find you.",
     fields: [
       ["exam_categories", "Tracks", "chips", ["IIT-JEE", "NEET", "Foundation", "K-12"], { span: true }],
-      ["subjects", "Subjects", "chips", SIGNUP_SUBJECTS.map((s) => s.value), { span: true }],
+      ["subjects", "Subjects", "chips", SUBJECTS, { span: true }],
       ["experience_years", "Teaching experience (years)", "number", "5"],
       ["qualification", "Highest qualification", "text", "M.Sc. Physics"],
     ],
@@ -123,7 +123,7 @@ const instituteForm = (u) => ({
   phone: u?.phone || "",
   v_title: "",
   v_level: "IIT-JEE",
-  v_subject: SUBJECTS[0],
+  v_subject: POPULAR_SUBJECTS[0],
   v_experience: "",
   v_salary: "",
 });
